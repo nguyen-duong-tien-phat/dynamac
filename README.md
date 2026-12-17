@@ -1,6 +1,6 @@
 <div align="center">
 
-# Dynamac
+<img src="assets/brand/logo-lockup-dark-bg.png" alt="Dynamac" width="600">
 
 **Dynamic Island for your Mac.**
 The notch stops being dead space and becomes the quietest, fastest place on your screen.
@@ -50,7 +50,7 @@ When it is released:
 - Calendar through **EventKit**, shelf through drag and drop on the panel.
 - Menu bar only (`LSUIElement`), around 20 MB of RAM when idle.
 
-See [docs/SKETCH.md](docs/SKETCH.md) for the layout, states and the build plan.
+See [docs/PLAN.md](docs/PLAN.md) for the states, scope and build plan.
 
 ## Roadmap
 

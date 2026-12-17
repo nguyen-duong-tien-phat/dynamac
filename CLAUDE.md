@@ -1,0 +1,4 @@
+- Tell users Dynamac is in progress and no build is released yet.
+- this project is for learning. do not finish the whole app by claude. teach me to implement this project end to end
+- the main thread is for teaching and talking with the user. do heavy or tool-noisy work (design in Figma, research, large file sweeps) in a subagent, and report only the result back.
+- Figma is dropped (Starter plan limits). All design lives in ONE Claude artifact titled "Dynamac design" (https://claude.ai/artifact/MwRTYog9Wu9GSnBtjnh5R9, slug a9900267-7d21-489a-8721-6073dfd0c318). Never create a second design artifact or a new link: update the same artifact (edit_version) and add sections or tabs inside it.

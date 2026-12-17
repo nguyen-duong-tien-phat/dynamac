@@ -2,7 +2,7 @@
 
 # Dynamac
 
-**A Dynamic Island for your Mac.**
+**Dynamic Island for your Mac.**
 The notch stops being dead space and becomes the quietest, fastest place on your screen.
 
 ![macOS 14+](https://img.shields.io/badge/macOS-14%2B-black?logo=apple)

@@ -1,6 +1,6 @@
 <div align="center">
 
-# Atoll
+# Dynamac
 
 **A Dynamic Island for your Mac.**
 The notch stops being dead space and becomes the quietest, fastest place on your screen.
@@ -17,7 +17,7 @@ The notch stops being dead space and becomes the quietest, fastest place on your
 
 iPhone turned a camera cutout into the most useful pixels on the phone. Mac got the same cutout and nothing else: a black blob you work around.
 
-Atoll fills that gap. It lives at the top-centre of the screen, stays a small pill until you need it, and grows into a live surface for whatever is happening right now: the song playing, the timer running, the file you are carrying between apps.
+Dynamac fills that gap. It lives at the top-centre of the screen, stays a small pill until you need it, and grows into a live surface for whatever is happening right now: the song playing, the timer running, the file you are carrying between apps.
 
 It also works on Macs with no notch: the pill simply floats under the menu bar.
 
@@ -34,12 +34,12 @@ It also works on Macs with no notch: the pill simply floats under the menu bar.
 
 ## Install
 
-> Atoll is in progress, the first build is not out yet.
+> Dynamac is in progress, the first build is not out yet.
 
 When it is released:
 
-1. Download `Atoll.dmg` from [Releases](../../releases).
-2. Drag **Atoll** into **Applications**.
+1. Download `Dynamac.dmg` from [Releases](../../releases).
+2. Drag **Dynamac** into **Applications**.
 3. First launch: right-click the app, choose **Open** (the build is not notarised yet).
 4. Optional: turn on *Launch at login* from the menu bar icon.
 

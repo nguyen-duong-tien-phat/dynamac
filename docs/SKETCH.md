@@ -1,4 +1,4 @@
-# Atoll sketch
+# Dynamac sketch
 
 ## States
 
@@ -20,7 +20,7 @@
 ## Architecture
 
 ```
-AtollApp (menu bar, LSUIElement)
+DynamacApp (menu bar, LSUIElement)
  └─ IslandController            owns the NSPanel, screen and notch geometry
      ├─ IslandView (SwiftUI)    state machine: collapsed / peek / expanded
      └─ Modules (protocol: glyph + expandedView)

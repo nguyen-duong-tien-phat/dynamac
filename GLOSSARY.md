@@ -21,11 +21,15 @@ The Island's largest state, opened by click or file drag, showing full detail fo
 _Avoid_: Expanded, panel, window
 
 **Module**:
-One self-contained capability shown in the Island, such as Now Playing, Timer or Shelf.
+One self-contained capability shown in the Island, such as Playing, Timer or Shelf.
 _Avoid_: Feature, plugin, tab
 
+**Playing**:
+The Module that shows and controls the audio or video playing on the Mac.
+_Avoid_: Now Playing, Music
+
 **Source**:
-An app that Now Playing reads media state from, such as Music or Spotify.
+The app that is playing the audio or video, such as Safari, Chrome or Spotify.
 _Avoid_: Provider, player, integration
 
 **Shelf**:

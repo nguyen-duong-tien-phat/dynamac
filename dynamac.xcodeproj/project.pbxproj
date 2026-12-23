@@ -7,18 +7,60 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		12DE255330D42B8600E19899 /* NSScreen+Notch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12DE255230D42B6F00E19899 /* NSScreen+Notch.swift */; };
+		1209B00630D50000001A5D9D /* libPlayingHelper.dylib in Embed Helper */ = {isa = PBXBuildFile; fileRef = 1209B00130D50000001A5D9D /* libPlayingHelper.dylib */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		1209A00830D50000001A5D9D /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 1209727530D41DD9001A5D9D /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 1209727C30D41DD9001A5D9D;
+			remoteInfo = dynamac;
+		};
+		1209B00830D50000001A5D9D /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 1209727530D41DD9001A5D9D /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 1209B00330D50000001A5D9D;
+			remoteInfo = PlayingHelper;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		1209B01230D50000001A5D9D /* Embed Helper */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 10;
+			files = (
+				1209B00630D50000001A5D9D /* libPlayingHelper.dylib in Embed Helper */,
+			);
+			name = "Embed Helper";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		1209727D30D41DD9001A5D9D /* Dynamac.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Dynamac.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		12DE255230D42B6F00E19899 /* NSScreen+Notch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "NSScreen+Notch.swift"; sourceTree = "<group>"; };
+		1209A00130D50000001A5D9D /* dynamacTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = dynamacTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		1209B00130D50000001A5D9D /* libPlayingHelper.dylib */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.dylib"; includeInIndex = 0; path = libPlayingHelper.dylib; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		1209727F30D41DD9001A5D9D /* dynamac */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = dynamac;
+			sourceTree = "<group>";
+		};
+		1209A00230D50000001A5D9D /* dynamacTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = dynamacTests;
+			sourceTree = "<group>";
+		};
+		1209B00230D50000001A5D9D /* PlayingHelper */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = PlayingHelper;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -31,14 +73,29 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		1209A00530D50000001A5D9D /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		1209B00530D50000001A5D9D /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
 		1209727430D41DD9001A5D9D = {
 			isa = PBXGroup;
 			children = (
-				12DE255230D42B6F00E19899 /* NSScreen+Notch.swift */,
 				1209727F30D41DD9001A5D9D /* dynamac */,
+				1209B00230D50000001A5D9D /* PlayingHelper */,
+				1209A00230D50000001A5D9D /* dynamacTests */,
 				1209727E30D41DD9001A5D9D /* Products */,
 			);
 			sourceTree = "<group>";
@@ -47,6 +104,8 @@
 			isa = PBXGroup;
 			children = (
 				1209727D30D41DD9001A5D9D /* Dynamac.app */,
+				1209A00130D50000001A5D9D /* dynamacTests.xctest */,
+				1209B00130D50000001A5D9D /* libPlayingHelper.dylib */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -61,10 +120,12 @@
 				1209727930D41DD9001A5D9D /* Sources */,
 				1209727A30D41DD9001A5D9D /* Frameworks */,
 				1209727B30D41DD9001A5D9D /* Resources */,
+				1209B01230D50000001A5D9D /* Embed Helper */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				1209B00730D50000001A5D9D /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				1209727F30D41DD9001A5D9D /* dynamac */,
@@ -75,6 +136,48 @@
 			productName = dynamac;
 			productReference = 1209727D30D41DD9001A5D9D /* Dynamac.app */;
 			productType = "com.apple.product-type.application";
+		};
+		1209A00330D50000001A5D9D /* dynamacTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 1209A00930D50000001A5D9D /* Build configuration list for PBXNativeTarget "dynamacTests" */;
+			buildPhases = (
+				1209A00430D50000001A5D9D /* Sources */,
+				1209A00530D50000001A5D9D /* Frameworks */,
+				1209A00630D50000001A5D9D /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				1209A00730D50000001A5D9D /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				1209A00230D50000001A5D9D /* dynamacTests */,
+			);
+			name = dynamacTests;
+			packageProductDependencies = (
+			);
+			productName = dynamacTests;
+			productReference = 1209A00130D50000001A5D9D /* dynamacTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		1209B00330D50000001A5D9D /* PlayingHelper */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 1209B00930D50000001A5D9D /* Build configuration list for PBXNativeTarget "PlayingHelper" */;
+			buildPhases = (
+				1209B00430D50000001A5D9D /* Sources */,
+				1209B00530D50000001A5D9D /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				1209B00230D50000001A5D9D /* PlayingHelper */,
+			);
+			name = PlayingHelper;
+			productName = PlayingHelper;
+			productReference = 1209B00130D50000001A5D9D /* libPlayingHelper.dylib */;
+			productType = "com.apple.product-type.library.dynamic";
 		};
 /* End PBXNativeTarget section */
 
@@ -88,6 +191,10 @@
 				TargetAttributes = {
 					1209727C30D41DD9001A5D9D = {
 						CreatedOnToolsVersion = 26.6;
+					};
+					1209A00330D50000001A5D9D = {
+						CreatedOnToolsVersion = 26.6;
+						TestTargetID = 1209727C30D41DD9001A5D9D;
 					};
 				};
 			};
@@ -106,12 +213,21 @@
 			projectRoot = "";
 			targets = (
 				1209727C30D41DD9001A5D9D /* dynamac */,
+				1209A00330D50000001A5D9D /* dynamacTests */,
+				1209B00330D50000001A5D9D /* PlayingHelper */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		1209727B30D41DD9001A5D9D /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		1209A00630D50000001A5D9D /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -125,11 +241,37 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				12DE255330D42B8600E19899 /* NSScreen+Notch.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		1209A00430D50000001A5D9D /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		1209B00430D50000001A5D9D /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		1209A00730D50000001A5D9D /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 1209727C30D41DD9001A5D9D /* dynamac */;
+			targetProxy = 1209A00830D50000001A5D9D /* PBXContainerItemProxy */;
+		};
+		1209B00730D50000001A5D9D /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 1209B00330D50000001A5D9D /* PlayingHelper */;
+			targetProxy = 1209B00830D50000001A5D9D /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		1209728630D41DDA001A5D9D /* Debug */ = {
@@ -185,7 +327,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MACOSX_DEPLOYMENT_TARGET = 26.3;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -242,7 +384,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MACOSX_DEPLOYMENT_TARGET = 26.3;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				SDKROOT = macosx;
@@ -255,15 +397,17 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = dynamac/dynamac.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SELECTED_FILES = readonly;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_LSUIElement = YES;
-				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright © 2026 Phat Nguyen";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
@@ -287,15 +431,17 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = dynamac/dynamac.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SELECTED_FILES = readonly;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_LSUIElement = YES;
-				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright © 2026 Phat Nguyen";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
@@ -311,6 +457,76 @@
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		1209A01030D50000001A5D9D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = finn.dynamacTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Dynamac.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Dynamac";
+			};
+			name = Debug;
+		};
+		1209A01130D50000001A5D9D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = finn.dynamacTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Dynamac.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Dynamac";
+			};
+			name = Release;
+		};
+		1209B01030D50000001A5D9D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ARCHS = "arm64e x86_64";
+				CODE_SIGN_STYLE = Automatic;
+				ENABLE_HARDENED_RUNTIME = YES;
+				EXECUTABLE_PREFIX = lib;
+				GCC_SYMBOLS_PRIVATE_EXTERN = YES;
+				LD_DYLIB_INSTALL_NAME = "@rpath/$(EXECUTABLE_PATH)";
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				ONLY_ACTIVE_ARCH = NO;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
+		1209B01130D50000001A5D9D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ARCHS = "arm64e x86_64";
+				CODE_SIGN_STYLE = Automatic;
+				ENABLE_HARDENED_RUNTIME = YES;
+				EXECUTABLE_PREFIX = lib;
+				GCC_SYMBOLS_PRIVATE_EXTERN = YES;
+				LD_DYLIB_INSTALL_NAME = "@rpath/$(EXECUTABLE_PATH)";
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				ONLY_ACTIVE_ARCH = NO;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
 			};
 			name = Release;
 		};
@@ -331,6 +547,24 @@
 			buildConfigurations = (
 				1209728930D41DDA001A5D9D /* Debug */,
 				1209728A30D41DDA001A5D9D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		1209A00930D50000001A5D9D /* Build configuration list for PBXNativeTarget "dynamacTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				1209A01030D50000001A5D9D /* Debug */,
+				1209A01130D50000001A5D9D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		1209B00930D50000001A5D9D /* Build configuration list for PBXNativeTarget "PlayingHelper" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				1209B01030D50000001A5D9D /* Debug */,
+				1209B01130D50000001A5D9D /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

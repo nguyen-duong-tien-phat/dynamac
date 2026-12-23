@@ -20,8 +20,8 @@ final class Island {
     var state: IslandState { machine.state }
     var selected: any Module { modules[selectedIndex] }
 
-    /// The first Module with something live, or the first Module.
-    var pillIndex: Int { modules.firstIndex { $0.isActive } ?? 0 }
+    /// The Module in the Pill, which a click also opens: the first that wants it, or the first Module.
+    var pillIndex: Int { modules.firstIndex { $0.wantsPill } ?? 0 }
 
     var cardHeight: CGFloat { IslandView.switcherHeight + selected.cardHeight }
 

@@ -48,8 +48,9 @@ struct PlayingCard: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(playing.pillText).font(.system(size: 13, weight: .semibold))
                 HStack(spacing: 4) {
-                    if let icon = appIcon(playback.appID) {
-                        Image(nsImage: icon).resizable().frame(width: 14, height: 14)
+                    if let app = appURL(playback.appID) {
+                        FileIcon(path: app.path, size: 14)
+                            .accessibilityElement()
                             .accessibilityLabel(appName(playback.appID))
                     }
                     Text(playback.artist.isEmpty ? appName(playback.appID) : playback.artist)

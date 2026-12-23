@@ -83,6 +83,9 @@ final class Playing: Module {
     let title = "Playing"
     let cardHeight: CGFloat = 90
 
+    /// Playing always comes before the Shelf, even with nothing playing, unless it is turned off.
+    var wantsPill: Bool { status != .off }
+
     var isActive: Bool {
         if case .track(let playback) = status { playback.isPlaying } else { false }
     }
@@ -101,14 +104,10 @@ final class Playing: Module {
     var card: AnyView { AnyView(PlayingCard(playing: self)) }
 }
 
-private func appURL(_ bundleID: String) -> URL? {
+func appURL(_ bundleID: String) -> URL? {
     NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID)
 }
 
 func appName(_ bundleID: String) -> String {
     appURL(bundleID).map { $0.deletingPathExtension().lastPathComponent } ?? "Unknown app"
-}
-
-func appIcon(_ bundleID: String) -> NSImage? {
-    appURL(bundleID).map { NSWorkspace.shared.icon(forFile: $0.path) }
 }

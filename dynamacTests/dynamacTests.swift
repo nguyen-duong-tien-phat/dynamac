@@ -140,6 +140,18 @@ final class IslandTests: XCTestCase {
         XCTAssertEqual(shelf.items.count, 1)
     }
 
+    func testPlayingComesBeforeTheShelfUnlessOff() {
+        let playing = Playing(defaults: defaults), shelf = Shelf()
+        let island = Island(modules: [playing, shelf], defaults: defaults) { .zero }
+        shelf.add([URL(filePath: "/tmp/a")])
+        island.openCard()
+        XCTAssertTrue(island.selected === playing)
+        island.close()
+        playing.isEnabled = false
+        island.openCard()
+        XCTAssertTrue(island.selected === shelf)
+    }
+
     func testSettingsPersist() {
         Island(modules: [Shelf()], defaults: defaults).restsAsPill = true
         XCTAssertTrue(Island(modules: [Shelf()], defaults: defaults).restsAsPill)

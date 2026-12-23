@@ -68,7 +68,7 @@ final class Shelf: FileReceiver {
     let title = "Shelf"
     let cardHeight: CGFloat = 164
 
-    var isActive: Bool { !items.isEmpty }
+    var wantsPill: Bool { !items.isEmpty }
     var pillText: String {
         items.isEmpty ? "Shelf is empty" : items.count == 1 ? items[0].name : "\(items.count) files on the Shelf"
     }

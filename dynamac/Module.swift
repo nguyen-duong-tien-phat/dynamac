@@ -3,8 +3,8 @@ import SwiftUI
 /// One capability shown in the Island. The Island knows nothing else about its Modules.
 protocol Module: AnyObject {
     var title: String { get }
-    /// True when the Module has something live to show in the Pill.
-    var isActive: Bool { get }
+    /// True when the Module may take the Pill. The first Module that wants it gets it.
+    var wantsPill: Bool { get }
     /// Height of `card`, which sits under the switcher row.
     var cardHeight: CGFloat { get }
     /// The mark in the Dot.

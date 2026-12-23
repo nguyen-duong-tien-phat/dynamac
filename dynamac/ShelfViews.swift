@@ -57,6 +57,34 @@ struct ShelfClearButton: View {
     }
 }
 
+/// The Finder icon of a file or app. Drawing one takes long enough to drop frames, so it happens off the main thread.
+struct FileIcon: View {
+    let path: String
+    let size: CGFloat
+    @State private var image: CGImage?
+
+    var body: some View {
+        ZStack {
+            if let image { Image(decorative: image, scale: 2).resizable() }
+        }
+        .frame(width: size, height: size)
+        .task(id: path) { image = await Self.draw(path, pixels: Int(size * 2)) }
+    }
+
+    @concurrent private nonisolated static func draw(_ path: String, pixels: Int) async -> CGImage? {
+        let icon = NSWorkspace.shared.icon(forFile: path)
+        let context = CGContext(data: nil, width: pixels, height: pixels, bitsPerComponent: 8, bytesPerRow: 0,
+                                space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        guard let context else { return nil }
+        var rect = CGRect(x: 0, y: 0, width: pixels, height: pixels)
+        guard let image = icon.cgImage(forProposedRect: &rect, context: nil, hints: nil) else { return nil }
+        context.interpolationQuality = .high
+        context.draw(image, in: CGRect(x: 0, y: 0, width: pixels, height: pixels))
+        return context.makeImage()
+    }
+}
+
 private struct ShelfRow: View {
     let item: ShelfItem
     let remove: () -> Void
@@ -65,9 +93,7 @@ private struct ShelfRow: View {
     var body: some View {
         HStack(spacing: 10) {
             HStack(spacing: 10) {
-                Image(nsImage: NSWorkspace.shared.icon(forFile: item.url.path))
-                    .resizable()
-                    .frame(width: 24, height: 24)
+                FileIcon(path: item.url.path, size: 24)
                 Text(item.name)
                     .lineLimit(1)
                     .truncationMode(.middle)

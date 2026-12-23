@@ -25,9 +25,7 @@ struct IslandView: View {
         .clipShape(shape)
         .overlay {
             if !isNotchDot {
-                shape.strokeBorder(
-                    LinearGradient(colors: [.white.opacity(geometry.notch == nil ? 0.08 : 0), .white.opacity(0.12)],
-                                   startPoint: .top, endPoint: .bottom))
+                IslandBorder(radius: radius, hasNotch: geometry.notch != nil)
             }
         }
         .foregroundStyle(.white)
@@ -37,12 +35,15 @@ struct IslandView: View {
 
     private var isNotchDot: Bool { island.state == .dot && island.geometry.notch != nil }
 
-    private var shape: UnevenRoundedRectangle {
-        let radius: CGFloat = switch island.state {
+    private var radius: CGFloat {
+        switch island.state {
         case .dot: island.geometry.notch == nil ? island.geometry.dotHeight / 2 : 16
         case .pill: IslandGeometry.pillRowHeight / 2
         case .card: 22
         }
+    }
+
+    private var shape: UnevenRoundedRectangle {
         let top = island.geometry.notch == nil ? radius : 0
         return UnevenRoundedRectangle(topLeadingRadius: top, bottomLeadingRadius: radius,
                                       bottomTrailingRadius: radius, topTrailingRadius: top)
@@ -129,6 +130,77 @@ struct SegmentedSwitcher: View {
         }
         .padding(2)
         .background(.white.opacity(0.12), in: .rect(cornerRadius: 7))
+    }
+}
+
+/// A hairline that fades towards the top. SwiftUI redraws a gradient stroke on the CPU for every frame of a resize,
+/// which dropped frames, so Core Animation draws it. Animatable, so the radius follows the Island's shape.
+private struct IslandBorder: View, Animatable {
+    var radius: CGFloat
+    let hasNotch: Bool
+
+    var animatableData: CGFloat {
+        get { radius }
+        set { radius = newValue }
+    }
+
+    var body: some View { BorderLayer(radius: radius, hasNotch: hasNotch) }
+
+    private struct BorderLayer: NSViewRepresentable {
+        let radius: CGFloat
+        let hasNotch: Bool
+
+        func makeNSView(context: Context) -> BorderView { BorderView() }
+        func updateNSView(_ view: BorderView, context: Context) { view.update(radius: radius, hasNotch: hasNotch) }
+    }
+}
+
+private final class BorderView: NSView {
+    private let border = CALayer()
+    private let fade = CAGradientLayer()
+
+    init() {
+        super.init(frame: .zero)
+        border.borderWidth = 1
+        border.borderColor = CGColor(gray: 1, alpha: 0.12)
+        border.cornerCurve = .continuous
+        fade.startPoint = CGPoint(x: 0.5, y: 1)
+        fade.endPoint = CGPoint(x: 0.5, y: 0)
+        border.mask = fade
+        layer = CALayer()
+        layer?.addSublayer(border)
+        wantsLayer = true
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError() }
+
+    // The border lies over the buttons and must not take their clicks.
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+    override func setFrameSize(_ newSize: NSSize) {
+        super.setFrameSize(newSize)
+        withoutAnimation {
+            border.frame = bounds
+            fade.frame = bounds
+        }
+    }
+
+    func update(radius: CGFloat, hasNotch: Bool) {
+        withoutAnimation {
+            border.cornerRadius = radius
+            border.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
+            if !hasNotch { border.maskedCorners.formUnion([.layerMinXMaxYCorner, .layerMaxXMaxYCorner]) }
+            fade.colors = [CGColor(gray: 0, alpha: hasNotch ? 0 : 0.67), CGColor(gray: 0, alpha: 1)]
+        }
+    }
+
+    /// Layers animate their own changes, on top of the animation SwiftUI already runs.
+    private func withoutAnimation(_ change: () -> Void) {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        change()
+        CATransaction.commit()
     }
 }
 

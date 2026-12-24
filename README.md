@@ -9,7 +9,7 @@ Your music, notifications, files, calendar and clipboard, one hover away at the 
 ![Free](https://img.shields.io/badge/price-free-FF8A5B)
 ![macOS 14+](https://img.shields.io/badge/macOS-14%2B-black?logo=apple)
 ![License: MIT](https://img.shields.io/badge/license-MIT-blue)
-![Version 1.1](https://img.shields.io/badge/version-1.1-8A5BFF)
+![Version 1.2](https://img.shields.io/badge/version-1.2-8A5BFF)
 
 ### [Download Dynamac.dmg](https://github.com/nguyen-duong-tien-phat/dynamac/releases/latest/download/Dynamac.dmg)
 

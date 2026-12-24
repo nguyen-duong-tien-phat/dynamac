@@ -9,7 +9,7 @@ Your music, notifications, files, calendar and clipboard, one hover away at the 
 ![Free](https://img.shields.io/badge/price-free-FF8A5B)
 ![macOS 14+](https://img.shields.io/badge/macOS-14%2B-black?logo=apple)
 ![License: MIT](https://img.shields.io/badge/license-MIT-blue)
-![Version 1.0](https://img.shields.io/badge/version-1.0-8A5BFF)
+![Version 1.1](https://img.shields.io/badge/version-1.1-8A5BFF)
 
 ### [Download Dynamac.dmg](https://github.com/nguyen-duong-tien-phat/dynamac/releases/latest/download/Dynamac.dmg)
 
@@ -51,7 +51,7 @@ It is made for Macs with a notch and Macs without one: with no notch, it sits in
 
 4. Dynamac asks for **Accessibility**, once. It needs this only for notifications: to read the banner that macOS shows, move it out of sight, and open it when you click. macOS has no smaller permission for that, so know that Accessibility would let an app read and control other apps too. Dynamac uses it for Notification Center only. Say no, and everything else works while macOS shows its own banners. You can change your mind in **System Settings > Privacy & Security > Accessibility**, or turn notifications off in Dynamac's **Settings**.
 
-Dynamac 1.0 has been tried on macOS 26 with Apple silicon only. It is built for macOS 14 and later, and for Intel Macs too, but nobody has tested it there yet. It does not update itself: watch this repository for new releases.
+Dynamac has been tried on macOS 26 with Apple silicon only. It is built for macOS 14 and later, and for Intel Macs too, but nobody has tested it there yet. It does not update itself: watch this repository for new releases.
 
 To open it every time you start your Mac, turn on *Launch at login* in **Settings**, from the menu bar icon.
 

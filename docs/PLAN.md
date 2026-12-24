@@ -1,6 +1,6 @@
 # Dynamac plan
 
-Version 1.0 is released on GitHub (2026-12-24).
+Version 1.1 is released on GitHub (2026-12-24).
 
 **Goal:** a free, open-source (MIT) menu bar app for macOS 14+ (Apple Silicon and Intel, notch and no notch) that anyone can download as a `.dmg` without a paid Apple signature from GitHub Releases or a portfolio button. Never on the App Store.
 

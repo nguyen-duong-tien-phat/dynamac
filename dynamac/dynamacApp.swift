@@ -29,7 +29,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var island: Island?
     private var playing: Playing?
     private var notices: Notices?
-    private var dropPanel: DropPanel?
     private var quitSignal: (any DispatchSourceSignal)?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -47,9 +46,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         notices.onArrival = { [weak island] in island?.show($0) }
         notices.onStop = { [weak island] in island?.removeAllNotices() }
         island.onOpenNotice = { [weak notices] in notices?.open($0) }
-        let levels = Levels(), dropPanel = DropPanel(island: island)
-        self.dropPanel = dropPanel
-        levels.onChange = { [weak dropPanel] in dropPanel?.show($0) }
+        let levels = Levels()
+        levels.onChange = { [weak island] in island?.show($0) }
         notices.onPermission = { levels.isAllowed = $0 }
         settingsWindow = SettingsWindow(island: island, notices: notices, levels: levels)
         playing.start()

@@ -24,6 +24,7 @@ struct CalendarCard: View {
             .frame(height: 26)
             .padding(.bottom, 4)
 
+            let theme = Color.theme
             // One drawing: some 40 separate texts take long enough to build to drop frames when the tab opens.
             Canvas { context, size in
                 let column = size.width / 7
@@ -41,7 +42,7 @@ struct CalendarCard: View {
                     let point = center(index, y: 16 + (CGFloat(index / 7) + 0.5) * row)
                     if system.isDate(date, inSameDayAs: calendar.today) {
                         context.fill(Path(ellipseIn: CGRect(x: point.x - 11, y: point.y - 11, width: 22, height: 22)),
-                                     with: .color(.accent))
+                                     with: .color(theme))
                     }
                     context.draw(day(date, system), at: point)
                 }

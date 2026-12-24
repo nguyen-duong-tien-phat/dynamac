@@ -48,7 +48,7 @@ final class TabTests: XCTestCase {
             XCTAssertEqual(TabBar.height(tabs: count), CGFloat(count) * 30 + 16)
             XCTAssertEqual(island.cardHeight, height)
             XCTAssertEqual(island.cardHeight(of: CalendarModule()), max(210, height))
-            XCTAssertEqual(island.maxSize.height, island.geometry.topInset + height + NoticeView.height)
+            XCTAssertEqual(island.maxSize.height, island.geometry.topInset + height + NoticeView.height + LevelRow.height)
         }
     }
 
@@ -1009,71 +1009,44 @@ final class LevelTests: XCTestCase {
         XCTAssertFalse(Levels(defaults: defaults, keys: keys, source: source).isEnabled)
     }
 
-    private func run(_ motion: inout DropMotion, _ time: Double) {
-        for _ in 0..<Int((time * 60).rounded()) { motion.advance(1 / 60) }
+    func testTicksFollowTheLevel() {
+        XCTAssertEqual(Ticks.count(in: 87), 18)
+        XCTAssertEqual(Ticks.count(in: 0), 0)
+        func lit(_ value: Double) -> [Double] { (0..<18).map { Ticks.lit($0, of: 18, value) } }
+        XCTAssertEqual(lit(0).reduce(0, +), 0)
+        XCTAssertEqual(lit(0.5), Array(repeating: 1, count: 9) + Array(repeating: 0, count: 9))
+        XCTAssertEqual(lit(0.0625)[1], 0.125)
+        XCTAssertEqual(lit(1).reduce(0, +), 18)
     }
 
-    func testTheIconComesFirstThenTheNumberAndNeverBoth() {
-        var motion = DropMotion()
-        motion.show(LevelChange(kind: .volume, value: 0.5), still: false)
-        var sawIcon = false, sawNumber = false
-        while !motion.isGone {
-            motion.advance(1 / 60)
-            let look = DropLook(motion)
-            XCTAssertFalse(look.iconOpacity > 0.01 && look.numberOpacity > 0.01)
-            sawIcon = sawIcon || look.iconOpacity > 0.99
-            sawNumber = sawNumber || look.numberOpacity > 0.99
-            XCTAssertLessThan(motion.clock, 5)
-        }
-        XCTAssertTrue(sawIcon && sawNumber)
-        XCTAssertEqual(motion.clock, DropMotion.shortest + 0.4, accuracy: 0.05)
+    func testTheThemeIsKeptAndStartsAsCoral() {
+        XCTAssertEqual(Theme(defaults: defaults).tint, .coral)
+        Theme(defaults: defaults).tint = .blue
+        XCTAssertEqual(Theme(defaults: defaults).tint, .blue)
+        XCTAssertEqual(Theme.Tint.blue.color(0), Color(red: 1, green: 1, blue: 1))
     }
 
-    func testAHeldKeyKeepsUpAndStaysInItsWindow() {
-        var motion = DropMotion(), value = 0.0
-        motion.show(LevelChange(kind: .volume, value: 0.0625), still: false)
-        run(&motion, 2)
-        while value < 1 {
-            value = LevelChange.step(from: value, up: true, fine: false)
-            motion.show(LevelChange(kind: .volume, value: value), still: false)
-            XCTAssertEqual(motion.target, value, "the number does not wait")
-            for _ in 0..<6 {
-                motion.advance(1 / 60)
-                let box = DropLook(motion).path.boundingBoxOfPath
-                XCTAssertLessThan(box.maxY, DropLook.maxDepth)
-                XCTAssertLessThan(box.maxX, 40)
-            }
-        }
-        run(&motion, 1)
-        XCTAssertEqual(motion.level, 1, accuracy: 0.001)
-        XCTAssertEqual(motion.wobble, 0, accuracy: 0.001)
-    }
+    func testTheIslandShowsALevelAndNeverClosesTheTab() async throws {
+        let island = Island(modules: [Playing(), Shelf()], defaults: defaults) { .zero }
+        let dot = island.panelFrame
+        island.show(LevelChange(kind: .volume, value: 0.5))
+        XCTAssertTrue(island.hasLevel)
+        XCTAssertEqual(island.state, .dot)
+        XCTAssertEqual(island.panelFrame.size, island.geometry.size(for: .pill, cardHeight: 0))
+        try await Task.sleep(for: .seconds(1))
+        island.show(LevelChange(kind: .volume, value: 0.5625))
+        try await Task.sleep(for: .seconds(1))
+        XCTAssertTrue(island.hasLevel, "counts from the last key")
+        try await Task.sleep(for: .seconds(1.2))
+        XCTAssertFalse(island.hasLevel)
+        XCTAssertEqual(island.panelFrame, dot)
 
-    func testMutedShowsItsIconAndBackTheNumber() {
-        var motion = DropMotion()
-        motion.show(LevelChange(kind: .volume, value: 0.5), still: false)
-        run(&motion, 2)
-        motion.show(LevelChange(kind: .volume, value: 0), still: false)
-        run(&motion, 1.4)
-        XCTAssertEqual(DropLook(motion).iconOpacity, 1, accuracy: 0.01)
-        XCTAssertTrue(DropLook(motion).showsMuted)
-        motion.show(LevelChange(kind: .volume, value: 0.5), still: false)
-        run(&motion, 1)
-        XCTAssertEqual(DropLook(motion).numberOpacity, 1, accuracy: 0.01)
-
-        motion.show(LevelChange(kind: .brightness, value: 0), still: false)
-        run(&motion, 1.4)
-        XCTAssertFalse(DropLook(motion).showsMuted, "a dark display is not muted")
-    }
-
-    func testReduceMotionStandsStill() {
-        var motion = DropMotion()
-        motion.show(LevelChange(kind: .volume, value: 0.5), still: true)
-        run(&motion, 0.5)
-        motion.show(LevelChange(kind: .volume, value: 1), still: true)
-        XCTAssertEqual(motion.level, 1)
-        run(&motion, 0.1)
-        XCTAssertEqual(motion.wobble, 0)
-        XCTAssertEqual(DropLook(motion).numberOpacity, 1, accuracy: 0.01)
+        island.openCard()
+        island.select(1)
+        island.show(LevelChange(kind: .brightness, value: 1))
+        XCTAssertEqual(island.state, .card)
+        XCTAssertEqual(island.selectedIndex, 1)
+        XCTAssertEqual(island.panelFrame.height,
+                       island.geometry.topInset + island.cardHeight + LevelRow.height, accuracy: 0.5)
     }
 }

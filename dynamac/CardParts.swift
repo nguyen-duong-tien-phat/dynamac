@@ -185,11 +185,11 @@ extension ShapeStyle where Self == Color {
     static var secondaryText: Color { .white.opacity(0.85) }
     /// Behind the tabs of the Card.
     static var rail: Color { Color(red: 21 / 255, green: 16 / 255, blue: 43 / 255) }
-    /// For text on coral.
+    /// For text on the theme colour.
     static var onAccent: Color { Color(red: 0.1, green: 0.06, blue: 0.03) }
 }
 
-/// A small text button: a coral capsule for the one thing to do, or a grey one.
+/// A small text button: a coloured capsule for the one thing to do, or a grey one.
 struct CapsuleButtonStyle: ButtonStyle {
     var isProminent = false
 
@@ -199,7 +199,7 @@ struct CapsuleButtonStyle: ButtonStyle {
             .foregroundStyle(isProminent ? .onAccent : .white)
             .padding(.horizontal, 10)
             .frame(height: 22)
-            .background(isProminent ? .accent : .white.opacity(0.15), in: .capsule)
+            .background(isProminent ? .theme : .white.opacity(0.15), in: .capsule)
             .opacity(configuration.isPressed ? 0.7 : 1)
             .contentShape(Capsule())
     }

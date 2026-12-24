@@ -9,7 +9,7 @@ struct ShelfCard: View {
                         clearHint: "Removes every file from the Shelf. The files themselves are not deleted.",
                         clear: shelf.clear)
             if shelf.isTargeted {
-                dropZone("Release to add", edge: .accent, fill: .accent.opacity(0.18))
+                dropZone("Release to add", edge: .theme, fill: .theme.opacity(0.18))
             } else if shelf.items.isEmpty {
                 dropZone("Drop files here", edge: .white.opacity(0.45), fill: .white.opacity(0.06))
             } else {

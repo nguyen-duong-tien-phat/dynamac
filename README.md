@@ -29,12 +29,12 @@ It is made for Macs with a notch and Macs without one: with no notch, it sits in
 
 - 🎵 **Control what is playing.** Songs and videos from Safari, Chrome, Spotify, Music or another app: see the title and artwork, pause, skip and seek.
 - 🔔 **See your notifications.** They show in Dynamac instead of as macOS banners, for about 5 seconds. Click one to open it. They stay in Notification Center as always. Notifications that wait for an answer, such as alerts with buttons, still show the macOS way.
-- 🔊 **See volume and brightness.** Press the keys and a black drop falls out of the notch, longer and rounder the higher you go, in place of macOS's own display. Brightness works on the built-in display and on Apple's own.
+- 🔊 **See volume and brightness.** Press the keys and Dynamac shows a row of ticks and the percentage, in place of macOS's own display. Brightness works on the built-in display and on Apple's own.
 - 📂 **Carry files between apps.** Drop files on the Shelf, switch apps, drag them out again. The originals stay where they are.
 - 📅 **Check the date.** A month at a glance, with today marked.
 - 📋 **Find what you copied.** Your last 30 texts and images. Click one to copy it again.
 
-**Make it yours.** In **Settings**, from the menu bar icon, turn off the tabs you do not need and drag the rest into the order you like. If the menu bar has no room for the icon, open Dynamac again from **Applications** to get to Settings.
+**Make it yours.** In **Settings**, from the menu bar icon, turn off the tabs you do not need and drag the rest into the order you like. Pick one of six theme colours. If the menu bar has no room for the icon, open Dynamac again from **Applications** to get to Settings.
 
 ## Free, and private
 
@@ -72,7 +72,7 @@ Found a problem or have an idea? [Open an issue](../../issues).
 - Native **Swift + SwiftUI**, no third-party dependencies, with a borderless `NSPanel` pinned to the top-centre of the main display, or of the display the pointer is on.
 - Playing through macOS's own now-playing data, so it needs no permission. This is a **private framework** (MediaRemote) that only answers Apple-signed processes, so a small helper library runs inside the system's `perl`. A macOS update can break it; the rest of the app would keep working. It reads titles and artwork, never web addresses.
 - Notifications through the **Accessibility API**: an observer on Notification Center's process reads a new banner and moves its window off the screen. It is event driven, and the text stays in memory. A banner it cannot read or move, alerts, anything with buttons and widgets stay where macOS puts them. macOS does not document how its banners are built, so an update can break this; you then see the normal banners.
-- Volume and brightness keys through an **event tap** that only receives system-defined events, never key presses. Volume uses Core Audio. Brightness has no public API, so it uses the **private framework** DisplayServices; without it, and for outputs that Dynamac cannot change, the key goes to macOS as always. The drop is drawn with Core Animation layers, only while it shows.
+- Volume and brightness keys through an **event tap** that only receives system-defined events, never key presses. Volume uses Core Audio. Brightness has no public API, so it uses the **private framework** DisplayServices; without it, and for outputs that Dynamac cannot change, the key goes to macOS as always.
 - Shelf through AppKit drag and drop on the panel.
 - Solid black, with moving parts drawn by Core Animation, so the app stays idle.
 - Clipboard history checks twice a second whether something new was copied, and reads it only then. It is never written to disk, and it skips what password managers mark as [concealed, transient or auto-generated](https://nspasteboard.org), files, texts over 1 MB and images over 20 MB. Text comes back without its formatting. macOS can ask before an app reads the clipboard; if it blocks Dynamac, the Clipboard tab says so and opens the right System Settings page. Turn the tab off in **Settings** and it stops checking.

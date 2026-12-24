@@ -20,7 +20,7 @@ final class SettingsWindow: NSWindow {
         // The view draws under the title bar itself.
         host.safeAreaRegions = []
         contentView = host
-        setContentSize(NSSize(width: 480, height: 350))
+        setContentSize(NSSize(width: 480, height: 400))
         center()
     }
 
@@ -75,6 +75,7 @@ private struct SettingsView: View {
                     if island.followsPointer {
                         note("Dynamac moves to the display your pointer is on.").padding(.bottom, 8)
                     }
+                    SettingsRow("Theme colour") { TintPicker() }
                     SettingsRow("Show volume and brightness") {
                         Toggle("Show volume and brightness", isOn: $levels.isEnabled)
                     }
@@ -85,7 +86,7 @@ private struct SettingsView: View {
                         Button("See new versions") { NSWorkspace.shared.open(Self.releases) }
                             .buttonStyle(.plain)
                             .font(.system(size: 12))
-                            .foregroundStyle(.accent)
+                            .foregroundStyle(.theme)
                             .accessibilityHint("Opens the download page in your browser")
                     }
                 case .tabs:
@@ -111,12 +112,12 @@ private struct SettingsView: View {
             }
             .toggleStyle(.switch)
             .labelsHidden()
-            .tint(.accent)
+            .tint(.theme)
             .padding(16)
         }
         .overlay(alignment: .top) { Divider() }
         .padding(.top, 36)
-        .frame(width: 480, height: 350)
+        .frame(width: 480, height: 400)
         .background {
             ZStack {
                 BackdropBlur()
@@ -134,7 +135,7 @@ private struct SettingsView: View {
         Button("Open Accessibility Settings", action: Notices.openSystemSettings)
             .buttonStyle(.plain)
             .font(.system(size: 12))
-            .foregroundStyle(.accent)
+            .foregroundStyle(.theme)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.vertical, 8)
     }
@@ -156,7 +157,7 @@ private struct SettingsView: View {
                 .padding(.horizontal, 10)
                 .padding(.vertical, 6)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(item == tab ? AnyShapeStyle(.accent) : AnyShapeStyle(.clear), in: .rect(cornerRadius: 6))
+                .background(item == tab ? AnyShapeStyle(.theme) : AnyShapeStyle(.clear), in: .rect(cornerRadius: 6))
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -245,7 +246,7 @@ private struct LaunchAtLoginRow: View {
                 Text("Waiting for your approval in System Settings.").foregroundStyle(.white.opacity(0.6))
                 Button("Open Login Items", action: SMAppService.openSystemSettingsLoginItems)
                     .buttonStyle(.plain)
-                    .foregroundStyle(.accent)
+                    .foregroundStyle(.theme)
             }
             if let error {
                 Text(error).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
@@ -269,6 +270,28 @@ private struct LaunchAtLoginRow: View {
             self.error = "Could not change this: \(error.localizedDescription)"
         }
         status = SMAppService.mainApp.status
+    }
+}
+
+private struct TintPicker: View {
+    var body: some View {
+        HStack(spacing: 6) {
+            ForEach(Theme.Tint.allCases, id: \.self) { tint in
+                let isSelected = tint == Theme.shared.tint
+                Button { Theme.shared.tint = tint } label: {
+                    Circle().fill(tint.color).frame(width: 16, height: 16)
+                        .padding(3)
+                        .overlay { Circle().strokeBorder(.white, lineWidth: isSelected ? 1.5 : 0) }
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .help(tint.rawValue)
+                .accessibilityLabel(tint.rawValue)
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Theme colour")
     }
 }
 

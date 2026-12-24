@@ -16,6 +16,10 @@ final class Island {
     private(set) var machine: IslandMachine
     private(set) var geometry: IslandGeometry
     private(set) var notice: Notice?
+    /// Kept after its time, so the row does not go empty while it leaves. `hasLevel` says whether it shows.
+    private(set) var level: LevelChange?
+    private(set) var hasLevel = false
+    @ObservationIgnored private var levelTask: Task<Void, Never>?
     /// `notice` follows it. The Island does not redraw while the time runs.
     @ObservationIgnored private(set) var notices = NoticeQueue()
     @ObservationIgnored var onOpenNotice: (Notice) -> Void = { _ in }
@@ -47,7 +51,7 @@ final class Island {
 
     /// The size that no state goes beyond.
     var maxSize: CGSize {
-        geometry.size(for: .card, cardHeight: modules.map(cardHeight(of:)).max() ?? 0, hasNotice: true)
+        geometry.size(for: .card, cardHeight: modules.map(cardHeight(of:)).max() ?? 0, hasNotice: true, hasLevel: true)
     }
 
     var restsAsPill: Bool {
@@ -104,9 +108,8 @@ final class Island {
     nonisolated deinit {}
 
     var panelFrame: CGRect { panel.frame }
-    /// Where the panel is once nothing moves any more.
-    var targetFrame: CGRect {
-        geometry.frame(for: state, cardHeight: cardHeight, hasNotice: notice != nil)
+    private var targetFrame: CGRect {
+        geometry.frame(for: state, cardHeight: cardHeight, hasNotice: notice != nil, hasLevel: hasLevel)
     }
 
     // MARK: Tabs
@@ -215,6 +218,20 @@ final class Island {
         updatePolling()
         panel.setFrame(targetFrame, display: true)
         panel.orderFrontRegardless()
+    }
+
+    // MARK: Volume and brightness
+
+    /// Shows until a moment after the last key.
+    func show(_ level: LevelChange) {
+        self.level = level
+        if !hasLevel { update { hasLevel = true } }
+        levelTask?.cancel()
+        levelTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(1.5))
+            guard !Task.isCancelled, let self else { return }
+            update { self.hasLevel = false }
+        }
     }
 
     // MARK: Notifications

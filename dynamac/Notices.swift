@@ -143,7 +143,7 @@ struct NoticeView: View {
                     if let app {
                         FileIcon(path: app.path, size: 32)
                     } else if hasNoApp {
-                        Image(systemName: "bell.fill").font(.system(size: 16)).foregroundStyle(.accent)
+                        Image(systemName: "bell.fill").font(.system(size: 16)).foregroundStyle(.theme)
                     }
                 }
                 .frame(width: 32, height: 32)

@@ -110,7 +110,7 @@ struct Waveform: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        WaveformBars(isMoving: !reduceMotion)
+        WaveformBars(isMoving: !reduceMotion, color: .theme)
             .frame(width: 17, height: 14)
             .accessibilityHidden(true)
     }
@@ -120,13 +120,13 @@ struct Waveform: View {
 /// them would keep the app busy all that time.
 private struct WaveformBars: NSViewRepresentable {
     let isMoving: Bool
+    let color: Color
 
     func makeNSView(context: Context) -> NSView {
         let view = NSView()
         let root = CALayer()
         for bar in 0..<4 {
             let layer = CALayer()
-            layer.backgroundColor = NSColor(resource: .accent).cgColor
             layer.cornerRadius = 1
             layer.bounds.size = CGSize(width: 2, height: 8)
             layer.position = CGPoint(x: 1 + 5 * bar, y: 7)
@@ -139,6 +139,7 @@ private struct WaveformBars: NSViewRepresentable {
 
     func updateNSView(_ view: NSView, context: Context) {
         for (index, layer) in (view.layer?.sublayers ?? []).enumerated() {
+            layer.backgroundColor = NSColor(color).cgColor
             guard isMoving else {
                 layer.removeAllAnimations()
                 continue

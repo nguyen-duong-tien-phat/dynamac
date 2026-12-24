@@ -10,12 +10,13 @@ struct IslandView: View {
     var body: some View {
         let geometry = island.geometry
         let notice = island.notice
-        let size = geometry.size(for: island.state, cardHeight: island.cardHeight, hasNotice: notice != nil)
+        let size = geometry.size(for: island.state, cardHeight: island.cardHeight, hasNotice: notice != nil,
+                                 hasLevel: island.hasLevel)
 
         ZStack(alignment: .top) {
             switch island.state {
-            case .dot: if notice == nil { dot }
-            case .pill: if notice == nil { pill }
+            case .dot: if notice == nil, !island.hasLevel { dot }
+            case .pill: if notice == nil, !island.hasLevel { pill }
             case .card:
                 let card = geometry.size(for: .card, cardHeight: island.cardHeight)
                 self.card
@@ -27,6 +28,14 @@ struct IslandView: View {
                 noticeRow(notice)
                     .geometryGroup()
                     .padding(.top, geometry.topInset + (island.state == .card ? island.cardHeight : 0))
+                    .transition(reduceMotion ? .identity : .opacity)
+            }
+            if island.hasLevel {
+                let height = isAlone ? geometry.pillRowHeight : LevelRow.height
+                levelRow
+                    .frame(height: height)
+                    .geometryGroup()
+                    .padding(.top, size.height - height)
                     .transition(reduceMotion ? .identity : .opacity)
             }
         }
@@ -52,6 +61,7 @@ struct IslandView: View {
     private var radius: CGFloat {
         if island.notice != nil, island.state != .card { return 20 }
         return switch island.state {
+        case .dot where island.hasLevel: island.geometry.pillRowHeight / 2
         case .dot: island.geometry.notch == nil ? island.geometry.dotHeight / 2 : 16
         case .pill: island.geometry.pillRowHeight / 2
         case .card: 22
@@ -62,6 +72,20 @@ struct IslandView: View {
         let top = island.geometry.notch == nil ? radius : 0
         return UnevenRoundedRectangle(topLeadingRadius: top, bottomLeadingRadius: radius,
                                       bottomTrailingRadius: radius, topTrailingRadius: top)
+    }
+
+    /// The level row has the Island to itself.
+    private var isAlone: Bool { island.state != .card && island.notice == nil }
+
+    @ViewBuilder private var levelRow: some View {
+        if isAlone {
+            openButton { LevelRow(island: island) }
+        } else {
+            LevelRow(island: island)
+                .frame(maxHeight: .infinity)
+                .background(.black)
+                .background(alignment: .top) { RailEnd().fill(.black).allowsHitTesting(false) }
+        }
     }
 
     private var dot: some View {

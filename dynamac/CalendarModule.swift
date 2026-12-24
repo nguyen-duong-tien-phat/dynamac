@@ -56,7 +56,7 @@ final class CalendarModule: Module {
 
     var pill: AnyView {
         AnyView(HStack(spacing: 8) {
-            Image(systemName: symbol).foregroundStyle(.accent)
+            Image(systemName: symbol).foregroundStyle(.theme)
             Text(pillText).frame(maxWidth: .infinity, alignment: .leading)
         })
     }

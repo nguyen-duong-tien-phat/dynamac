@@ -22,7 +22,7 @@ struct TabBar: View {
                 Button { select(index) } label: {
                     Image(systemName: modules[index].symbol)
                         .font(.system(size: 13, weight: .medium))
-                        .foregroundStyle(isSelected ? .accent : hovered == index ? .white : .secondaryText)
+                        .foregroundStyle(isSelected ? .theme : hovered == index ? .white : .secondaryText)
                         .frame(width: Self.width, height: Self.tabHeight)
                         .contentShape(Rectangle())
                 }

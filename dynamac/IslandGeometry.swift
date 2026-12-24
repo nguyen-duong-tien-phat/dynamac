@@ -20,21 +20,24 @@ struct IslandGeometry: Equatable {
 
     /// A notice takes the place of the Dot or Pill, and goes below the Card. It has the width of the Card in both
     /// places, or its text would wrap differently while it moves.
-    func size(for state: IslandState, cardHeight: CGFloat, hasNotice: Bool = false) -> CGSize {
-        let dotWidth = notch?.width ?? 56
+    /// The volume and brightness row takes the place of the Dot or Pill too, and goes below a Card or a notice.
+    func size(for state: IslandState, cardHeight: CGFloat, hasNotice: Bool = false, hasLevel: Bool = false) -> CGSize {
+        let dotWidth = notch?.width ?? 56, levelHeight = hasLevel ? LevelRow.height : 0
         if hasNotice, state != .card {
-            return CGSize(width: max(Self.cardWidth, dotWidth), height: topInset + NoticeView.height)
+            return CGSize(width: max(Self.cardWidth, dotWidth), height: topInset + NoticeView.height + levelHeight)
         }
         switch state {
-        case .dot: return CGSize(width: dotWidth, height: dotHeight)
+        case .dot where !hasLevel: return CGSize(width: dotWidth, height: dotHeight)
         // Straight down from the notch, as if the notch itself grew.
-        case .pill: return CGSize(width: notch?.width ?? 300, height: topInset + pillRowHeight)
-        case .card: return CGSize(width: max(Self.cardWidth, dotWidth), height: topInset + cardHeight + (hasNotice ? NoticeView.height : 0))
+        // The volume and brightness row has the size of the Pill.
+        case .dot, .pill: return CGSize(width: notch?.width ?? 300, height: topInset + pillRowHeight)
+        case .card: return CGSize(width: max(Self.cardWidth, dotWidth), height: topInset + cardHeight
+                                        + (hasNotice ? NoticeView.height : 0) + levelHeight)
         }
     }
 
-    func frame(for state: IslandState, cardHeight: CGFloat, hasNotice: Bool = false) -> CGRect {
-        let size = size(for: state, cardHeight: cardHeight, hasNotice: hasNotice)
+    func frame(for state: IslandState, cardHeight: CGFloat, hasNotice: Bool = false, hasLevel: Bool = false) -> CGRect {
+        let size = size(for: state, cardHeight: cardHeight, hasNotice: hasNotice, hasLevel: hasLevel)
         let top = notch == nil ? screenFrame.maxY - Self.menuBarGap : screenFrame.maxY
         // The notch is not always exactly in the middle.
         return CGRect(x: (notch ?? screenFrame).midX - size.width / 2, y: top - size.height,

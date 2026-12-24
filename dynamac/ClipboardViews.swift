@@ -47,7 +47,7 @@ private struct ClipRow: View {
                     Text(clip.label).frame(maxWidth: .infinity, alignment: .leading)
                     if clipboard.copiedID == clip.id {
                         HStack(spacing: 5) {
-                            Image(systemName: "checkmark").foregroundStyle(.accent)
+                            Image(systemName: "checkmark").foregroundStyle(.theme)
                             Text("Copied")
                         }
                         .font(.system(size: 11, weight: .semibold))

@@ -27,7 +27,7 @@ extension Module {
 }
 
 struct DotMark: View {
-    var body: some View { Circle().fill(.accent).frame(width: 6, height: 6) }
+    var body: some View { Circle().fill(.theme).frame(width: 6, height: 6) }
 }
 
 /// A Module that takes files dropped on the Island.

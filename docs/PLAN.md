@@ -56,7 +56,7 @@ In Settings the resting state is **Dot** or **Pill**. On a Mac without a notch t
 - **Done when:** you can drag a file from Finder to the Shelf, switch apps, and drop it into another.
 
 ### M7. Settings and Sources
-- **Do:** Settings window from the menu bar icon: resting state (Dot/Pill), Show on (main or active display), Launch at login, version; Tabs (each on or off, drag to reorder, at least one stays on); Notifications (on or off, and a test). Opening the app again also opens Settings.
+- **Do:** Settings window from the menu bar icon: resting state (Dot/Pill), Show on (main or active display), theme colour (six, coral by default), Launch at login, version; Tabs (each on or off, drag to reorder, at least one stays on); Notifications (on or off, and a test). Opening the app again also opens Settings.
 - **Done when:** changing a setting takes effect immediately and survives a relaunch.
 
 ### M7b. Calendar and Clipboard
@@ -84,7 +84,7 @@ In Settings the resting state is **Dot** or **Pill**. On a Mac without a notch t
 - **Done when:** someone else can download the `.dmg` and run it on their Mac.
 
 ### M9. Volume and brightness
-- **Look:** the Drop, board V5b-3 in the design artifact. The icon falls with it and turns into the number; both wobble like jelly with every press. It hangs from the Island's bottom edge, also from an open Card, which stays as it is.
+- **Look:** board V19b in the design artifact: an icon, thin equal ticks 5 pt apart (a wider row gets more) and the percentage. The ticks go from white on the left to the theme colour on the right, and digits that change slide, blur and fade. It takes the place of the Dot or Pill, and goes below an open Card, which stays as it is. A drop was built first and dropped by the user.
 - **Route:** an event tap on system-defined events takes the keys, Dynamac changes the level itself and macOS shows nothing. If it cannot (HDMI volume, a display that is not Apple's, a private function gone), macOS gets the key. Needs the same Accessibility permission as notifications.
 - **Only keys:** a change made in Control Center or on headphones shows nothing in the Island.
 

@@ -21,7 +21,7 @@ The Island's largest state, opened by click or file drag, showing full detail fo
 _Avoid_: Expanded, panel, window
 
 **Module**:
-One self-contained capability shown in the Island, such as Playing, Timer or Shelf.
+One self-contained capability shown in the Island, such as Playing, Shelf, Calendar or Clipboard.
 _Avoid_: Feature, plugin, tab
 
 **Playing**:
@@ -34,8 +34,20 @@ _Avoid_: Provider, player, integration
 
 **Shelf**:
 A temporary holding area in the Island where the user drops files to carry between apps.
-_Avoid_: Clipboard, tray, drawer
+_Avoid_: Tray, drawer
 
 **Shelf Item**:
 One file held in the Shelf, referenced by its original location and not copied.
 _Avoid_: Attachment, upload
+
+**Calendar**:
+The Module that shows the dates of a month, with today marked. It has no events.
+_Avoid_: Agenda, schedule
+
+**Clipboard**:
+The Module that keeps what the user copied, in memory only.
+_Avoid_: Pasteboard (the macOS API), paste history
+
+**Clip**:
+One copied text or image held in the Clipboard. Copied files belong to the Shelf.
+_Avoid_: Snippet, entry

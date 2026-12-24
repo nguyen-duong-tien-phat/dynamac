@@ -81,9 +81,10 @@ final class Playing: Module {
     // MARK: Module
 
     let title = "Playing"
+    let symbol = "waveform"
     let cardHeight: CGFloat = 90
 
-    /// Playing always comes before the Shelf, even with nothing playing, unless it is turned off.
+    /// Playing always comes before the other Modules, even with nothing playing, unless it is turned off.
     var wantsPill: Bool { status != .off }
 
     var isActive: Bool {

@@ -20,11 +20,11 @@ struct PlayingCard: View {
         Group {
             switch playing.status {
             case .off:
-                message("Playing is off", "Turn it on in Settings, under Sources.")
+                CardMessage("Playing is off", "Turn it on in Settings, under Sources.")
             case .nothing:
-                message("Nothing playing", "Play audio or video in any app.")
+                CardMessage("Nothing playing", "Play audio or video in any app.")
             case .unavailable:
-                message("Not available", "This version of macOS does not say what is playing.")
+                CardMessage("Not available", "This version of macOS does not say what is playing.")
             case .track(let playback):
                 VStack(spacing: 8) {
                     trackRow(playback)
@@ -33,13 +33,6 @@ struct PlayingCard: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-
-    private func message(_ title: String, _ detail: String) -> some View {
-        VStack(spacing: 2) {
-            Text(title).font(.system(size: 13, weight: .semibold))
-            Text(detail).font(.system(size: 11)).foregroundStyle(.white.opacity(0.6))
-        }
     }
 
     private func trackRow(_ playback: Playback) -> some View {
@@ -54,7 +47,7 @@ struct PlayingCard: View {
                             .accessibilityLabel(appName(playback.appID))
                     }
                     Text(playback.artist.isEmpty ? appName(playback.appID) : playback.artist)
-                        .font(.system(size: 11)).foregroundStyle(.white.opacity(0.6))
+                        .font(.system(size: 11)).foregroundStyle(.secondaryText)
                 }
             }
             .lineLimit(1)
@@ -90,18 +83,6 @@ struct PlayingCard: View {
     }
 }
 
-private struct HoverHighlight<Content: View>: View {
-    @ViewBuilder let content: Content
-    @State private var isHovered = false
-    @Environment(\.isEnabled) private var isEnabled
-
-    var body: some View {
-        content
-            .background(.white.opacity(isHovered && isEnabled ? 0.16 : 0), in: .circle)
-            .onHover { isHovered = $0 }
-    }
-}
-
 private struct Artwork: View {
     let image: NSImage?
     let size: CGFloat
@@ -112,9 +93,9 @@ private struct Artwork: View {
             if let image {
                 Image(nsImage: image).resizable().scaledToFill()
             } else {
-                Image(systemName: "play.fill")
-                    .font(.system(size: size * 0.4))
-                    .foregroundStyle(.white.opacity(0.6))
+                Image(systemName: "waveform")
+                    .font(.system(size: size * 0.45))
+                    .foregroundStyle(.secondaryText)
                     .frame(width: size, height: size)
                     .background(.white.opacity(0.12))
             }
@@ -198,7 +179,7 @@ private struct Scrubber: View {
             }
         }
         .font(.system(size: 10).monospacedDigit())
-        .foregroundStyle(.white.opacity(0.6))
+        .foregroundStyle(.secondaryText)
     }
 
     private func track(_ position: TimeInterval) -> some View {

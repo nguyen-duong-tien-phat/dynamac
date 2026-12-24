@@ -3,6 +3,8 @@ import SwiftUI
 /// One capability shown in the Island. The Island knows nothing else about its Modules.
 protocol Module: AnyObject {
     var title: String { get }
+    /// SF Symbol for the tab.
+    var symbol: String { get }
     /// True when the Module may take the Pill. The first Module that wants it gets it.
     var wantsPill: Bool { get }
     /// Height of `card`, which sits under the switcher row.

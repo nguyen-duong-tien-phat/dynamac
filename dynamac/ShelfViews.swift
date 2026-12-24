@@ -6,15 +6,13 @@ struct ShelfCard: View {
     var body: some View {
         Group {
             if shelf.isTargeted {
-                dropZone("Release to add", color: .accent, fill: .accent.opacity(0.15))
+                dropZone("Release to add", edge: .accent, fill: .accent.opacity(0.18))
             } else if shelf.items.isEmpty {
-                dropZone("Drop files here", color: .white.opacity(0.7), fill: .clear)
+                dropZone("Drop files here", edge: .white.opacity(0.45), fill: .white.opacity(0.06))
             } else {
-                ScrollView {
-                    LazyVStack(spacing: 0) {
-                        ForEach(shelf.items) { item in
-                            ShelfRow(item: item) { shelf.remove(item) }
-                        }
+                CardList {
+                    ForEach(shelf.items) { item in
+                        ShelfRow(item: item) { shelf.remove(item) }
                     }
                 }
             }
@@ -27,33 +25,19 @@ struct ShelfCard: View {
         }
     }
 
-    private func dropZone(_ text: String, color: Color, fill: Color) -> some View {
+    private func dropZone(_ text: String, edge: Color, fill: Color) -> some View {
         VStack(spacing: 6) {
             Image(systemName: "square.and.arrow.up").font(.system(size: 22))
             Text(text).font(.system(size: 12, weight: shelf.isTargeted ? .semibold : .regular))
         }
-        .foregroundStyle(color)
+        .foregroundStyle(shelf.isTargeted ? .white : .secondaryText)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(fill, in: .rect(cornerRadius: 14))
         .overlay {
             RoundedRectangle(cornerRadius: 14)
-                .strokeBorder(color.opacity(shelf.isTargeted ? 1 : 0.45), style: .init(lineWidth: 1.5, dash: [5, 4]))
+                .strokeBorder(edge, style: .init(lineWidth: 1.5, dash: [5, 4]))
         }
         .accessibilityElement(children: .combine)
-    }
-}
-
-struct ShelfClearButton: View {
-    let shelf: Shelf
-
-    var body: some View {
-        if !shelf.items.isEmpty {
-            Button("Clear all", action: shelf.clear)
-                .buttonStyle(.plain)
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(.accent)
-                .accessibilityHint("Removes every file from the Shelf. The files themselves are not deleted.")
-        }
     }
 }
 
@@ -88,14 +72,12 @@ struct FileIcon: View {
 private struct ShelfRow: View {
     let item: ShelfItem
     let remove: () -> Void
-    @State private var isHovered = false
 
     var body: some View {
-        HStack(spacing: 10) {
+        CardRow {
             HStack(spacing: 10) {
                 FileIcon(path: item.url.path, size: 24)
                 Text(item.name)
-                    .lineLimit(1)
                     .truncationMode(.middle)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if item.isMissing {
@@ -107,7 +89,7 @@ private struct ShelfRow: View {
                 if let size = item.size {
                     Text(size.formatted(.byteCount(style: .file)))
                         .font(.system(size: 11))
-                        .foregroundStyle(.white.opacity(0.6))
+                        .foregroundStyle(.secondaryText)
                 }
             }
             .opacity(item.isMissing ? 0.4 : 1)
@@ -117,21 +99,8 @@ private struct ShelfRow: View {
             }
             .help(item.url.path)
 
-            Button(action: remove) {
-                Image(systemName: "xmark")
-                    .font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(.white.opacity(0.6))
-                    .frame(width: 18, height: 18)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Remove \(item.name)")
+            RemoveButton(label: "Remove \(item.name)", action: remove)
         }
-        .font(.system(size: 12))
-        .padding(.horizontal, 6)
-        .frame(height: 36)
-        .background(.white.opacity(isHovered ? 0.08 : 0), in: .rect(cornerRadius: 8))
-        .onHover { isHovered = $0 }
     }
 }
 

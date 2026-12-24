@@ -14,6 +14,8 @@ final class IslandPanel: NSPanel {
         backgroundColor = .clear
         hasShadow = false
         hidesOnDeactivate = false
+        // A menu bar app is never the active one.
+        allowsToolTipsWhenApplicationIsInactive = true
         isReleasedWhenClosed = false
         animationBehavior = .none
         appearance = NSAppearance(named: .darkAqua)

@@ -30,15 +30,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var playing: Playing?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        // The unit tests run inside the app and must not read what is playing.
+        // The unit tests run inside the app and must not read what is playing or the clipboard.
         guard NSClassFromString("XCTestCase") == nil else { return }
 
         let playing = Playing()
         self.playing = playing
-        let island = Island(modules: [playing, Shelf()])
+        let clipboard = Clipboard()
+        let island = Island(modules: [playing, Shelf(), CalendarModule(), clipboard])
         self.island = island
-        settingsWindow = SettingsWindow(island: island, playing: playing)
+        settingsWindow = SettingsWindow(island: island, playing: playing, clipboard: clipboard)
         playing.start()
+        clipboard.start()
     }
 
     func applicationWillTerminate(_ notification: Notification) {

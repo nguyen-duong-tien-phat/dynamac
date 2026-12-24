@@ -2,7 +2,7 @@ import ServiceManagement
 import SwiftUI
 
 final class SettingsWindow: NSWindow {
-    init(island: Island, playing: Playing) {
+    init(island: Island, playing: Playing, clipboard: Clipboard) {
         super.init(contentRect: .zero, styleMask: [.titled, .closable, .miniaturizable, .fullSizeContentView],
                    backing: .buffered, defer: false)
         title = "Dynamac Settings"
@@ -13,7 +13,8 @@ final class SettingsWindow: NSWindow {
         appearance = NSAppearance(named: .darkAqua)
         // Follow the user to the Space they opened Settings from.
         collectionBehavior = .moveToActiveSpace
-        let host = NSHostingView(rootView: SettingsView(island: island, playing: playing))
+        let host = NSHostingView(rootView: SettingsView(island: island, playing: playing,
+                                                       clipboard: clipboard))
         // The view draws under the title bar itself.
         host.safeAreaRegions = []
         contentView = host
@@ -36,6 +37,7 @@ private struct SettingsView: View {
 
     @Bindable var island: Island
     @Bindable var playing: Playing
+    @Bindable var clipboard: Clipboard
     @State private var tab = Tab.general
 
     var body: some View {
@@ -57,6 +59,9 @@ private struct SettingsView: View {
                         SegmentedSwitcher(titles: ["Dot", "Pill"], selection: island.restsAsPill ? 1 : 0) {
                             island.restsAsPill = $0 == 1
                         }
+                    }
+                    SettingsRow("Keep clipboard history") {
+                        Toggle("Keep clipboard history", isOn: $clipboard.isEnabled)
                     }
                     LaunchAtLoginRow()
                 case .sources:
@@ -95,7 +100,7 @@ private struct SettingsView: View {
         Button { tab = item } label: {
             Text(item.rawValue)
                 .font(.system(size: 12, weight: item == tab ? .semibold : .regular))
-                .foregroundStyle(item == tab ? Color(red: 0.1, green: 0.06, blue: 0.03) : .white.opacity(0.7))
+                .foregroundStyle(item == tab ? .onAccent : .white.opacity(0.7))
                 .padding(.horizontal, 10)
                 .padding(.vertical, 6)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -168,4 +173,45 @@ private struct LaunchAtLoginRow: View {
         }
         status = SMAppService.mainApp.status
     }
+}
+
+/// The small switcher for a choice between a few words.
+private struct SegmentedSwitcher: View {
+    let titles: [String]
+    let selection: Int
+    let select: (Int) -> Void
+
+    var body: some View {
+        HStack(spacing: 2) {
+            ForEach(titles.indices, id: \.self) { index in
+                let isSelected = index == selection
+                Button { select(index) } label: {
+                    Text(titles[index])
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(.white.opacity(isSelected ? 1 : 0.7))
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 2)
+                        .background(.white.opacity(isSelected ? 0.2 : 0), in: .rect(cornerRadius: 5))
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
+            }
+        }
+        .padding(2)
+        .background(.white.opacity(0.12), in: .rect(cornerRadius: 7))
+    }
+}
+
+/// Blurs what is behind the window. SwiftUI materials only blur content inside it.
+private struct BackdropBlur: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSVisualEffectView {
+        let view = NSVisualEffectView()
+        view.material = .hudWindow
+        view.blendingMode = .behindWindow
+        view.state = .active
+        return view
+    }
+
+    func updateNSView(_ view: NSVisualEffectView, context: Context) {}
 }

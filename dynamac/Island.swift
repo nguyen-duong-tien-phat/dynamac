@@ -104,7 +104,8 @@ final class Island {
     nonisolated deinit {}
 
     var panelFrame: CGRect { panel.frame }
-    private var targetFrame: CGRect {
+    /// Where the panel is once nothing moves any more.
+    var targetFrame: CGRect {
         geometry.frame(for: state, cardHeight: cardHeight, hasNotice: notice != nil)
     }
 

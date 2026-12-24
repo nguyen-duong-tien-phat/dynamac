@@ -934,3 +934,146 @@ final class NoticesTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: file.path))
     }
 }
+
+final class LevelTests: XCTestCase {
+    private var defaults: UserDefaults!
+
+    override func setUp() {
+        defaults = UserDefaults(suiteName: "dynamacTests.LevelTests")
+        defaults.removePersistentDomain(forName: "dynamacTests.LevelTests")
+    }
+
+    private final class FakeKeys: MediaKeySource {
+        // Without this the implicit main-actor deinit crashes in the Swift runtime back-deployed to macOS 14.
+        nonisolated deinit {}
+        var press: ((MediaKey.Press) -> Bool)?
+        func start(_ onPress: @escaping (MediaKey.Press) -> Bool) { press = onPress }
+        func stop() { press = nil }
+    }
+
+    private final class FakeSource: LevelSource {
+        // Without this the implicit main-actor deinit crashes in the Swift runtime back-deployed to macOS 14.
+        nonisolated deinit {}
+        var level: LevelChange? = LevelChange(kind: .volume, value: 0.5)
+        var changes = 0
+        func change(_ key: MediaKey, fine: Bool) -> LevelChange? {
+            changes += 1
+            return level
+        }
+    }
+
+    func testReadsOnlyVolumeAndBrightnessKeys() {
+        func press(_ key: Int, _ state: Int, _ modifiers: NSEvent.ModifierFlags = []) -> MediaKey.Press? {
+            MediaKey.press(subtype: 8, data: key << 16 | state, modifiers: modifiers)
+        }
+        XCTAssertEqual(press(0, 0xA00), .init(key: .volumeUp, isDown: true))
+        XCTAssertEqual(press(1, 0xA01), .init(key: .volumeDown, isDown: true, isRepeat: true))
+        XCTAssertEqual(press(7, 0xB00), .init(key: .mute, isDown: false))
+        XCTAssertEqual(press(2, 0xA00, [.option, .shift]), .init(key: .brightnessUp, isDown: true, isFine: true))
+        XCTAssertEqual(press(3, 0xA00, .capsLock), .init(key: .brightnessDown, isDown: true))
+        XCTAssertNil(press(0, 0xA00, .option), "opens System Settings")
+        XCTAssertNil(press(2, 0xA00, .control), "is for another display")
+        XCTAssertNil(press(16, 0xA00), "play and pause")
+        XCTAssertNil(MediaKey.press(subtype: 7, data: 0xA00, modifiers: []), "a mouse button")
+    }
+
+    func testSteps() {
+        XCTAssertEqual(LevelChange.step(from: 0.5, up: true, fine: false), 0.5625)
+        XCTAssertEqual(LevelChange.step(from: 0.52, up: false, fine: false), 0.4375)
+        XCTAssertEqual(LevelChange.step(from: 0.5, up: true, fine: true), 0.515625)
+        XCTAssertEqual(LevelChange.step(from: 1, up: true, fine: false), 1)
+        XCTAssertEqual(LevelChange.step(from: 0.01, up: false, fine: false), 0)
+    }
+
+    func testAKeyGoesEitherToDynamacOrToMacOS() {
+        let keys = FakeKeys(), source = FakeSource()
+        let levels = Levels(defaults: defaults, keys: keys, source: source)
+        var shown: [LevelChange] = []
+        levels.onChange = { shown.append($0) }
+        XCTAssertNil(keys.press, "not without the permission")
+        levels.isAllowed = true
+        XCTAssertEqual(keys.press?(.init(key: .volumeUp, isDown: true)), true)
+        XCTAssertEqual(keys.press?(.init(key: .volumeUp, isDown: false)), true)
+        XCTAssertEqual(shown.count, 1)
+        XCTAssertEqual(keys.press?(.init(key: .mute, isDown: true)), true)
+        XCTAssertEqual(keys.press?(.init(key: .mute, isDown: true, isRepeat: true)), true)
+        XCTAssertEqual(source.changes, 2, "a held mute key does not flicker")
+
+        source.level = nil // Such as an HDMI display.
+        XCTAssertEqual(keys.press?(.init(key: .brightnessUp, isDown: true)), false)
+        XCTAssertEqual(keys.press?(.init(key: .brightnessUp, isDown: false)), false)
+        XCTAssertEqual(shown.count, 2)
+
+        levels.isEnabled = false
+        XCTAssertNil(keys.press)
+        XCTAssertFalse(Levels(defaults: defaults, keys: keys, source: source).isEnabled)
+    }
+
+    private func run(_ motion: inout DropMotion, _ time: Double) {
+        for _ in 0..<Int((time * 60).rounded()) { motion.advance(1 / 60) }
+    }
+
+    func testTheIconComesFirstThenTheNumberAndNeverBoth() {
+        var motion = DropMotion()
+        motion.show(LevelChange(kind: .volume, value: 0.5), still: false)
+        var sawIcon = false, sawNumber = false
+        while !motion.isGone {
+            motion.advance(1 / 60)
+            let look = DropLook(motion)
+            XCTAssertFalse(look.iconOpacity > 0.01 && look.numberOpacity > 0.01)
+            sawIcon = sawIcon || look.iconOpacity > 0.99
+            sawNumber = sawNumber || look.numberOpacity > 0.99
+            XCTAssertLessThan(motion.clock, 5)
+        }
+        XCTAssertTrue(sawIcon && sawNumber)
+        XCTAssertEqual(motion.clock, DropMotion.shortest + 0.4, accuracy: 0.05)
+    }
+
+    func testAHeldKeyKeepsUpAndStaysInItsWindow() {
+        var motion = DropMotion(), value = 0.0
+        motion.show(LevelChange(kind: .volume, value: 0.0625), still: false)
+        run(&motion, 2)
+        while value < 1 {
+            value = LevelChange.step(from: value, up: true, fine: false)
+            motion.show(LevelChange(kind: .volume, value: value), still: false)
+            XCTAssertEqual(motion.target, value, "the number does not wait")
+            for _ in 0..<6 {
+                motion.advance(1 / 60)
+                let box = DropLook(motion).path.boundingBoxOfPath
+                XCTAssertLessThan(box.maxY, DropLook.maxDepth)
+                XCTAssertLessThan(box.maxX, 40)
+            }
+        }
+        run(&motion, 1)
+        XCTAssertEqual(motion.level, 1, accuracy: 0.001)
+        XCTAssertEqual(motion.wobble, 0, accuracy: 0.001)
+    }
+
+    func testMutedShowsItsIconAndBackTheNumber() {
+        var motion = DropMotion()
+        motion.show(LevelChange(kind: .volume, value: 0.5), still: false)
+        run(&motion, 2)
+        motion.show(LevelChange(kind: .volume, value: 0), still: false)
+        run(&motion, 1.4)
+        XCTAssertEqual(DropLook(motion).iconOpacity, 1, accuracy: 0.01)
+        XCTAssertTrue(DropLook(motion).showsMuted)
+        motion.show(LevelChange(kind: .volume, value: 0.5), still: false)
+        run(&motion, 1)
+        XCTAssertEqual(DropLook(motion).numberOpacity, 1, accuracy: 0.01)
+
+        motion.show(LevelChange(kind: .brightness, value: 0), still: false)
+        run(&motion, 1.4)
+        XCTAssertFalse(DropLook(motion).showsMuted, "a dark display is not muted")
+    }
+
+    func testReduceMotionStandsStill() {
+        var motion = DropMotion()
+        motion.show(LevelChange(kind: .volume, value: 0.5), still: true)
+        run(&motion, 0.5)
+        motion.show(LevelChange(kind: .volume, value: 1), still: true)
+        XCTAssertEqual(motion.level, 1)
+        run(&motion, 0.1)
+        XCTAssertEqual(motion.wobble, 0)
+        XCTAssertEqual(DropLook(motion).numberOpacity, 1, accuracy: 0.01)
+    }
+}

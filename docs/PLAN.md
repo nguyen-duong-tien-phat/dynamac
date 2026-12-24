@@ -8,8 +8,8 @@ Version 1.1 is released on GitHub (2026-12-24).
 
 ## v1 scope
 
-In: Island (3 states), Playing (audio and video from any app), Shelf, Calendar, Clipboard, notifications, a small Settings window, release `.dmg`.
-Out until v1.1: Timer, System HUD, auto-update, Shelf persisted across restarts.
+In: Island (3 states), Playing (audio and video from any app), Shelf, Calendar, Clipboard, notifications, volume and brightness, a small Settings window, release `.dmg`.
+Out for now: Timer, auto-update, Shelf persisted across restarts.
 
 ## The Island's three states
 
@@ -83,8 +83,13 @@ In Settings the resting state is **Dot** or **Pill**. On a Mac without a notch t
 - **Do:** archive a universal (arm64 + x86_64) build, make `Dynamac.dmg`, add the MIT `LICENSE`, publish a GitHub Release, document the first launch of an app without a paid Apple signature (macOS 15+: System Settings > Privacy & Security > Open Anyway; macOS 14: right-click then Open), add a Download button to your portfolio.
 - **Done when:** someone else can download the `.dmg` and run it on their Mac.
 
-## Later (v1.1+)
-Timer, System HUD (may fight the OS), Shelf persistence, Sparkle auto-update, notarisation if you ever get a developer account.
+### M9. Volume and brightness
+- **Look:** the Drop, board V5b-3 in the design artifact. The icon falls with it and turns into the number; both wobble like jelly with every press. It hangs from the Island's bottom edge, also from an open Card, which stays as it is.
+- **Route:** an event tap on system-defined events takes the keys, Dynamac changes the level itself and macOS shows nothing. If it cannot (HDMI volume, a display that is not Apple's, a private function gone), macOS gets the key. Needs the same Accessibility permission as notifications.
+- **Only keys:** a change made in Control Center or on headphones shows nothing in the Island.
+
+## Later
+Timer, Shelf persistence, Sparkle auto-update, notarisation if you ever get a developer account.
 
 ## Decide when you reach it
 - Playing: what shows with no Source playing.

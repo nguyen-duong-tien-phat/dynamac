@@ -17,6 +17,8 @@ final class Notices {
     }
 
     @ObservationIgnored var onArrival: (Notice) -> Void = { _ in }
+    /// Also runs with the notifications turned off.
+    @ObservationIgnored var onPermission: (Bool) -> Void = { _ in }
     /// Nothing may show in the Island any more: macOS shows it all.
     @ObservationIgnored var onStop: () -> Void = {}
 
@@ -74,6 +76,7 @@ final class Notices {
         if ask { defaults.set(true, forKey: Self.askedKey) }
         let allowed = permission(ask)
         if allowed != isAllowed { isAllowed = allowed }
+        onPermission(allowed)
 
         let shouldRun = isStarted && isEnabled && allowed
         guard shouldRun != isRunning else { return }

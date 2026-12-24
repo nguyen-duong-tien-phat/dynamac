@@ -59,3 +59,7 @@ _Avoid_: Pasteboard (the macOS API), paste history
 **Clip**:
 One copied text or image held in the Clipboard. Copied files belong to the Shelf.
 _Avoid_: Snippet, entry
+
+**Drop**:
+The black drop that hangs from the Island for a moment after a volume or brightness key. Its length is the level.
+_Avoid_: HUD, OSD, bezel

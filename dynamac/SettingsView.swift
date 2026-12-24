@@ -4,7 +4,7 @@ import SwiftUI
 final class SettingsWindow: NSWindow {
     private let notices: Notices
 
-    init(island: Island, notices: Notices) {
+    init(island: Island, notices: Notices, levels: Levels) {
         self.notices = notices
         super.init(contentRect: .zero, styleMask: [.titled, .closable, .miniaturizable, .fullSizeContentView],
                    backing: .buffered, defer: false)
@@ -16,7 +16,7 @@ final class SettingsWindow: NSWindow {
         appearance = NSAppearance(named: .darkAqua)
         // Follow the user to the Space they opened Settings from.
         collectionBehavior = .moveToActiveSpace
-        let host = NSHostingView(rootView: SettingsView(island: island, notices: notices))
+        let host = NSHostingView(rootView: SettingsView(island: island, notices: notices, levels: levels))
         // The view draws under the title bar itself.
         host.safeAreaRegions = []
         contentView = host
@@ -40,6 +40,7 @@ private struct SettingsView: View {
 
     let island: Island
     @Bindable var notices: Notices
+    @Bindable var levels: Levels
     @State private var tab = Tab.general
 
     private static let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
@@ -74,6 +75,10 @@ private struct SettingsView: View {
                     if island.followsPointer {
                         note("Dynamac moves to the display your pointer is on.").padding(.bottom, 8)
                     }
+                    SettingsRow("Show volume and brightness") {
+                        Toggle("Show volume and brightness", isOn: $levels.isEnabled)
+                    }
+                    if levels.isEnabled, !notices.isAllowed { accessibilityNote }
                     LaunchAtLoginRow()
                     SettingsRow("Version \(Self.version)") {
                         // Dynamac does not go online itself.
@@ -93,15 +98,7 @@ private struct SettingsView: View {
                         Toggle("Show notifications in the Island", isOn: $notices.isEnabled)
                     }
                     note("The Island takes the place of macOS banners. They still go to Notification Center.")
-                    if notices.isEnabled, !notices.isAllowed {
-                        note("Not working yet: macOS shows them until you allow Dynamac under Accessibility.")
-                        Button("Open Accessibility Settings", action: Notices.openSystemSettings)
-                            .buttonStyle(.plain)
-                            .font(.system(size: 12))
-                            .foregroundStyle(.accent)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.top, 8)
-                    }
+                    if notices.isEnabled, !notices.isAllowed { accessibilityNote }
                     Button("Show a test notification", action: notices.showSample)
                         .buttonStyle(CapsuleButtonStyle())
                         .disabled(!notices.isEnabled)
@@ -130,6 +127,16 @@ private struct SettingsView: View {
         }
         .font(.system(size: 13))
         .foregroundStyle(.white)
+    }
+
+    @ViewBuilder private var accessibilityNote: some View {
+        note("Not working yet: macOS shows them until you allow Dynamac under Accessibility.")
+        Button("Open Accessibility Settings", action: Notices.openSystemSettings)
+            .buttonStyle(.plain)
+            .font(.system(size: 12))
+            .foregroundStyle(.accent)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.vertical, 8)
     }
 
     private func note(_ text: String) -> some View {

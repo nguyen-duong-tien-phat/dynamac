@@ -7,9 +7,7 @@ struct ClipboardCard: View {
         VStack(spacing: 8) {
             CardHeading(title: clipboard.title, canClear: !clipboard.clips.isEmpty,
                         clearHint: "Removes everything from the clipboard history", clear: clipboard.clear)
-            if !clipboard.isEnabled {
-                CardMessage("Clipboard history is off", "Turn it on in Settings, under General.")
-            } else if clipboard.isBlocked {
+            if clipboard.isBlocked {
                 CardMessage("macOS is protecting the clipboard",
                             "To keep a history, allow Dynamac under\nPaste from Other Apps.") {
                     Button("Open System Settings") {

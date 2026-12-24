@@ -33,11 +33,13 @@ It is made for Macs with a notch and Macs without one: with no notch, it sits in
 - 📅 **Check the date.** A month at a glance, with today marked.
 - 📋 **Find what you copied.** Your last 30 texts and images. Click one to copy it again.
 
+**Make it yours.** In **Settings**, from the menu bar icon, turn off the tabs you do not need and drag the rest into the order you like. If the menu bar has no room for the icon, open Dynamac again from **Applications** to get to Settings.
+
 ## Free, and private
 
 - **Free for everyone.** No ads, no account, no paid version. The code is open under the MIT licence.
 - **Nothing leaves your Mac.** Dynamac never connects to the internet.
-- **Nothing is kept.** The Shelf and the clipboard history are gone when you quit, and a notification is forgotten once it has been shown. Anything your password manager marks as secret is skipped. A password copied from somewhere else can still appear in the history, and you can turn the history off in Settings.
+- **Nothing is kept.** The Shelf and the clipboard history are gone when you quit, and a notification is forgotten once it has been shown. Anything your password manager marks as secret is skipped. A password copied from somewhere else can still appear in the history, and you can turn the Clipboard tab off in Settings.
 
 ## Install
 
@@ -71,7 +73,7 @@ Found a problem or have an idea? [Open an issue](../../issues).
 - Notifications through the **Accessibility API**: an observer on Notification Center's process reads a new banner and moves its window off the screen. It is event driven, and the text stays in memory. A banner it cannot read or move, alerts, anything with buttons and widgets stay where macOS puts them. macOS does not document how its banners are built, so an update can break this; you then see the normal banners.
 - Shelf through AppKit drag and drop on the panel.
 - Solid black, with moving parts drawn by Core Animation, so the app stays idle.
-- Clipboard history checks twice a second whether something new was copied, and reads it only then. It is never written to disk, and it skips what password managers mark as [concealed, transient or auto-generated](https://nspasteboard.org), files, texts over 1 MB and images over 20 MB. Text comes back without its formatting. macOS can ask before an app reads the clipboard; if it blocks Dynamac, the Clipboard tab says so and opens the right System Settings page. Turn the history off in **Settings**.
+- Clipboard history checks twice a second whether something new was copied, and reads it only then. It is never written to disk, and it skips what password managers mark as [concealed, transient or auto-generated](https://nspasteboard.org), files, texts over 1 MB and images over 20 MB. Text comes back without its formatting. macOS can ask before an app reads the clipboard; if it blocks Dynamac, the Clipboard tab says so and opens the right System Settings page. Turn the tab off in **Settings** and it stops checking.
 - Menu bar only (`LSUIElement`), with the hardened runtime. **Not sandboxed**: a sandboxed app cannot use the Accessibility API.
 
 Build it yourself with Xcode: open `dynamac.xcodeproj` and run, or run `scripts/make-dmg.sh` to make `build/Dynamac.dmg`. macOS ties the Accessibility permission to the app's signature. The script signs with a code signing certificate named `Dynamac Self-Signed` if your keychain has one, so the permission survives a rebuild. Without it the app is signed ad hoc, and every new build has to be allowed again.

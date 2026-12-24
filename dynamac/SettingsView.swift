@@ -4,7 +4,7 @@ import SwiftUI
 final class SettingsWindow: NSWindow {
     private let notices: Notices
 
-    init(island: Island, playing: Playing, clipboard: Clipboard, notices: Notices) {
+    init(island: Island, notices: Notices) {
         self.notices = notices
         super.init(contentRect: .zero, styleMask: [.titled, .closable, .miniaturizable, .fullSizeContentView],
                    backing: .buffered, defer: false)
@@ -16,8 +16,7 @@ final class SettingsWindow: NSWindow {
         appearance = NSAppearance(named: .darkAqua)
         // Follow the user to the Space they opened Settings from.
         collectionBehavior = .moveToActiveSpace
-        let host = NSHostingView(rootView: SettingsView(island: island, playing: playing,
-                                                       clipboard: clipboard, notices: notices))
+        let host = NSHostingView(rootView: SettingsView(island: island, notices: notices))
         // The view draws under the title bar itself.
         host.safeAreaRegions = []
         contentView = host
@@ -36,14 +35,15 @@ final class SettingsWindow: NSWindow {
 
 private struct SettingsView: View {
     private enum Tab: String, CaseIterable {
-        case general = "General", sources = "Sources"
+        case general = "General", tabs = "Tabs", notifications = "Notifications"
     }
 
-    @Bindable var island: Island
-    @Bindable var playing: Playing
-    @Bindable var clipboard: Clipboard
+    let island: Island
     @Bindable var notices: Notices
     @State private var tab = Tab.general
+
+    private static let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
+    private static let releases = URL(string: "https://github.com/nguyen-duong-tien-phat/dynamac/releases")!
 
     var body: some View {
         HStack(spacing: 0) {
@@ -74,16 +74,21 @@ private struct SettingsView: View {
                     if island.followsPointer {
                         note("Dynamac moves to the display your pointer is on.").padding(.bottom, 8)
                     }
-                    SettingsRow("Keep clipboard history") {
-                        Toggle("Keep clipboard history", isOn: $clipboard.isEnabled)
-                    }
                     LaunchAtLoginRow()
-                case .sources:
-                    SettingsRow("Show what is playing") {
-                        Toggle("Show what is playing", isOn: $playing.isEnabled)
+                    SettingsRow("Version \(Self.version)") {
+                        // Dynamac does not go online itself.
+                        Button("See new versions") { NSWorkspace.shared.open(Self.releases) }
+                            .buttonStyle(.plain)
+                            .font(.system(size: 12))
+                            .foregroundStyle(.accent)
+                            .accessibilityHint("Opens the download page in your browser")
                     }
-                    note("Audio and video from any app, such as Safari, Chrome or Spotify.")
-                        .padding(.bottom, 12)
+                case .tabs:
+                    TabList(island: island)
+                    note("Drag to change the order. The first tab also shows in the Pill, but an empty Shelf or "
+                        + "Clipboard lets the next one through.")
+                    note("Turning a tab off stops it. The Shelf and the clipboard history are emptied.")
+                case .notifications:
                     SettingsRow("Show notifications in the Island") {
                         Toggle("Show notifications in the Island", isOn: $notices.isEnabled)
                     }
@@ -149,6 +154,51 @@ private struct SettingsView: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(item == tab ? .isSelected : [])
+    }
+}
+
+/// All tabs, to turn on or off and to drag into another order.
+private struct TabList: View {
+    private static let rowHeight: CGFloat = 40
+    let island: Island
+
+    var body: some View {
+        List {
+            ForEach(island.allModules, id: \.tabID, content: row)
+                .onMove(perform: island.moveTabs)
+        }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .scrollDisabled(true)
+        .environment(\.defaultMinListRowHeight, Self.rowHeight)
+        .frame(height: CGFloat(island.allModules.count) * Self.rowHeight)
+        .padding(.horizontal, -8) // The List's own margin.
+    }
+
+    private func row(_ module: any Module) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: "line.3.horizontal").foregroundStyle(.white.opacity(0.35)).accessibilityHidden(true)
+            Image(systemName: module.symbol).frame(width: 20).accessibilityHidden(true)
+            Text(module.title).accessibilityHidden(true)
+            Spacer()
+            Toggle(module.title, isOn: Binding { module.isEnabled } set: { island.setEnabled(module, $0) })
+                .disabled(module.isEnabled && island.modules.count == 1)
+                .accessibilityActions {
+                    if let index = island.allModules.firstIndex(where: { $0 === module }) {
+                        if index > 0 {
+                            Button("Move up") { island.moveTabs(from: [index], to: index - 1) }
+                        }
+                        if index < island.allModules.count - 1 {
+                            Button("Move down") { island.moveTabs(from: [index], to: index + 2) }
+                        }
+                    }
+                }
+        }
+        .frame(height: Self.rowHeight)
+        .listRowInsets(EdgeInsets())
+        .listRowBackground(Color.clear)
+        .listRowSeparator(.hidden)
+        .overlay(alignment: .bottom) { Divider() }
     }
 }
 

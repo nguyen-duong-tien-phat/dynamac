@@ -5,6 +5,10 @@ protocol Module: AnyObject {
     var title: String { get }
     /// SF Symbol for the tab.
     var symbol: String { get }
+    /// Where the choice to show the tab is saved.
+    var enabledKey: String { get }
+    /// False takes the tab away, and the Module stops its work and forgets what it held.
+    var isEnabled: Bool { get set }
     /// True when the Module may take the Pill. The first Module that wants it gets it.
     var wantsPill: Bool { get }
     /// Height of the Card that `card` needs, margins included. The Card is taller when the tabs need more.
@@ -18,6 +22,7 @@ protocol Module: AnyObject {
 }
 
 extension Module {
+    var tabID: ObjectIdentifier { ObjectIdentifier(self) }
     var dot: AnyView { AnyView(DotMark()) }
 }
 

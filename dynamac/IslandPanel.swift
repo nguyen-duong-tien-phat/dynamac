@@ -83,7 +83,7 @@ private final class IslandContainerView: NSView {
     }
 
     private func operation(for sender: any NSDraggingInfo) -> NSDragOperation {
-        guard sender.draggingPasteboard.availableType(from: [.fileURL]) != nil else { return [] }
+        guard island.takesFiles, sender.draggingPasteboard.availableType(from: [.fileURL]) != nil else { return [] }
         // Never offer .move: a source could then delete its original.
         return [.copy, .link, .generic].first { sender.draggingSourceOperationMask.contains($0) } ?? []
     }

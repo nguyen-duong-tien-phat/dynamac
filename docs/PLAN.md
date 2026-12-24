@@ -19,7 +19,7 @@ Out until v1.1: Timer, System HUD, auto-update, Shelf persisted across restarts.
 
 A **Notice** (a macOS notification) takes the place of the Dot or Pill for a moment. While a Card is open it goes below it, and the Card stays as it is.
 
-Settings has one toggle: resting state is **Dot** or **Pill**. On a Mac without a notch the resting Island stays visible; on a notch Mac it blends into the notch. Shows on the main display, or on the one the pointer is on (a setting). Stays above full-screen apps.
+In Settings the resting state is **Dot** or **Pill**. On a Mac without a notch the resting Island stays visible; on a notch Mac it blends into the notch. Shows on the main display, or on the one the pointer is on (a setting). Stays above full-screen apps.
 
 ## Milestones
 
@@ -56,11 +56,11 @@ Settings has one toggle: resting state is **Dot** or **Pill**. On a Mac without 
 - **Done when:** you can drag a file from Finder to the Shelf, switch apps, and drop it into another.
 
 ### M7. Settings and Sources
-- **Do:** Settings window from the menu bar icon: resting state (Dot/Pill), Sources ("Show what is playing" and "Show notifications in the Island", on or off), Keep clipboard history, Launch at login.
+- **Do:** Settings window from the menu bar icon: resting state (Dot/Pill), Show on (main or active display), Launch at login, version; Tabs (each on or off, drag to reorder, at least one stays on); Notifications (on or off, and a test). Opening the app again also opens Settings.
 - **Done when:** changing a setting takes effect immediately and survives a relaunch.
 
 ### M7b. Calendar and Clipboard
-- **Order:** Playing, Shelf, Calendar, Clipboard. Playing keeps the Pill and the Card's first tab unless it is turned off.
+- **Order:** Playing, Shelf, Calendar, Clipboard. This is the default; the user can change it in Settings. The first tab that has something to show gets the Pill.
 - **Calendar:** a month grid with only the days of that month, and today marked. Follows the user's region for the first weekday. No events, so no permission. With Playing off and the Shelf empty, the Pill shows today's date.
 - **Clipboard:** the last 30 copied texts and images, 60 MB at most, in memory only. macOS has no notification for a copy, so the change count is polled twice a second. Skips concealed, transient and auto-generated content, and files. The Pill shows only a count.
 - **Lists:** no scroll bars. A moving double chevron shows while there is more below.

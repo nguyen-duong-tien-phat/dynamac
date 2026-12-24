@@ -6,8 +6,12 @@ final class Island {
     static let animationDuration: TimeInterval = 0.35
     private static let restingKey = "restingState"
     private static let followsPointerKey = "followsPointer"
+    private static let tabOrderKey = "tabOrder"
 
-    let modules: [any Module]
+    /// Every Module, in the order the user chose.
+    private(set) var allModules: [any Module]
+    /// The ones that are turned on, never empty.
+    private(set) var modules: [any Module]
     private(set) var selectedIndex = 0
     private(set) var machine: IslandMachine
     private(set) var geometry: IslandGeometry
@@ -66,7 +70,16 @@ final class Island {
     init(modules: [any Module], defaults: UserDefaults = .standard,
          screens: @escaping () -> [IslandGeometry] = { NSScreen.screens.map(\.islandGeometry) },
          pointer: @escaping () -> CGPoint = { NSEvent.mouseLocation }) {
-        self.modules = modules
+        for module in modules {
+            module.isEnabled = defaults.object(forKey: module.enabledKey) as? Bool ?? true
+        }
+        if !modules.contains(where: \.isEnabled) { modules[0].isEnabled = true }
+        let order = defaults.stringArray(forKey: Self.tabOrderKey) ?? []
+        // A Module that is new since the user chose goes last.
+        let sorted = modules.map { (order.firstIndex(of: $0.title) ?? order.count, $0) }
+            .sorted { $0.0 < $1.0 }.map(\.1)
+        allModules = sorted
+        self.modules = sorted.filter(\.isEnabled)
         self.defaults = defaults
         self.pointer = pointer
         self.screens = screens
@@ -95,6 +108,32 @@ final class Island {
         geometry.frame(for: state, cardHeight: cardHeight, hasNotice: notice != nil)
     }
 
+    // MARK: Tabs
+
+    /// The last tab that is left stays on.
+    func setEnabled(_ module: any Module, _ isEnabled: Bool) {
+        guard isEnabled || modules.count > 1 else { return }
+        module.isEnabled = isEnabled
+        defaults.set(isEnabled, forKey: module.enabledKey)
+        arrange(allModules)
+    }
+
+    func moveTabs(from source: IndexSet, to destination: Int) {
+        var moved = allModules
+        moved.move(fromOffsets: source, toOffset: destination)
+        defaults.set(moved.map(\.title), forKey: Self.tabOrderKey)
+        arrange(moved)
+    }
+
+    private func arrange(_ all: [any Module]) {
+        let current = selected
+        update {
+            allModules = all
+            modules = all.filter(\.isEnabled)
+            selectedIndex = modules.firstIndex { $0 === current } ?? 0
+        }
+    }
+
     // MARK: Events
 
     func pointerMoved() {
@@ -117,6 +156,8 @@ final class Island {
     func select(_ index: Int) {
         update { selectedIndex = index }
     }
+
+    var takesFiles: Bool { fileReceiver != nil }
 
     func fileDragEntered() {
         guard let index = modules.firstIndex(where: { $0 is any FileReceiver }) else { return }

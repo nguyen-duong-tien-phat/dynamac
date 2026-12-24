@@ -25,6 +25,9 @@ struct MonthGrid {
 final class CalendarModule: Module {
     private(set) var today = Date.now
 
+    let enabledKey = "showCalendar"
+    var isEnabled = true
+
     init() {
         let changes: [(NotificationCenter, Notification.Name)] = [
             (.default, .NSCalendarDayChanged), (.default, .NSSystemTimeZoneDidChange),

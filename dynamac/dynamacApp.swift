@@ -46,11 +46,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         notices.onArrival = { [weak island] in island?.show($0) }
         notices.onStop = { [weak island] in island?.removeAllNotices() }
         island.onOpenNotice = { [weak notices] in notices?.open($0) }
-        settingsWindow = SettingsWindow(island: island, playing: playing, clipboard: clipboard, notices: notices)
+        settingsWindow = SettingsWindow(island: island, notices: notices)
         playing.start()
         clipboard.start()
         notices.start()
         quitOnSignal()
+    }
+
+    /// Opening the app again is the way to Settings when the notch hides the menu bar icon.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        settingsWindow?.show()
+        return false
     }
 
     func applicationWillTerminate(_ notification: Notification) {

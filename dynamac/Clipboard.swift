@@ -49,7 +49,6 @@ nonisolated struct Clip: Identifiable, Sendable {
 final class Clipboard: Module {
     static let maxCount = 30
     static let maxBytes = 60_000_000
-    private static let enabledKey = "keepClipboardHistory"
 
     private(set) var clips: [Clip] = []
     /// macOS would refuse, or ask about, every read.
@@ -57,14 +56,11 @@ final class Clipboard: Module {
     /// The Clip that was just put back on the clipboard.
     private(set) var copiedID: Clip.ID?
 
-    var isEnabled: Bool {
-        didSet {
-            defaults.set(isEnabled, forKey: Self.enabledKey)
-            apply()
-        }
+    let enabledKey = "keepClipboardHistory"
+    var isEnabled = true {
+        didSet { apply() }
     }
 
-    @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let pasteboard: NSPasteboard.Name
     @ObservationIgnored private let interval: Duration
     @ObservationIgnored private var isStarted = false
@@ -72,12 +68,9 @@ final class Clipboard: Module {
     @ObservationIgnored private var reader: ClipboardReader?
     @ObservationIgnored private var pollTask: Task<Void, Never>?
 
-    init(defaults: UserDefaults = .standard, pasteboard: NSPasteboard.Name = .general,
-         interval: Duration = .milliseconds(500)) {
-        self.defaults = defaults
+    init(pasteboard: NSPasteboard.Name = .general, interval: Duration = .milliseconds(500)) {
         self.pasteboard = pasteboard
         self.interval = interval
-        isEnabled = defaults.object(forKey: Self.enabledKey) as? Bool ?? true
     }
 
     // Without this the implicit main-actor deinit crashes in the Swift runtime back-deployed to macOS 14.

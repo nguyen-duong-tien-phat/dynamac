@@ -19,8 +19,6 @@ struct PlayingCard: View {
     var body: some View {
         Group {
             switch playing.status {
-            case .off:
-                CardMessage("Playing is off", "Turn it on in Settings, under Sources.")
             case .nothing:
                 CardMessage("Nothing playing", "Play audio or video in any app.")
             case .unavailable:

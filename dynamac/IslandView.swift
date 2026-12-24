@@ -128,15 +128,15 @@ struct IslandView: View {
 /// hidden: building one at the moment of a tab change dropped frames.
 private struct ModuleCards: View {
     let island: Island
-    @State private var built: Set<Int> = []
+    @State private var built: Set<ObjectIdentifier> = []
 
     var body: some View {
         ZStack(alignment: .top) {
-            ForEach(island.modules.indices, id: \.self) { index in
-                let isSelected = index == island.selectedIndex
-                if isSelected || built.contains(index) {
-                    island.modules[index].card
-                        .frame(height: contentHeight(island.modules[index]), alignment: .top)
+            ForEach(island.modules, id: \.tabID) { module in
+                let isSelected = module === island.selected
+                if isSelected || built.contains(module.tabID) {
+                    module.card
+                        .frame(height: contentHeight(module), alignment: .top)
                         .opacity(isSelected ? 1 : 0)
                         .allowsHitTesting(isSelected)
                         .accessibilityHidden(!isSelected)
@@ -145,10 +145,11 @@ private struct ModuleCards: View {
         }
         .frame(height: contentHeight(island.selected), alignment: .top)
         .task {
-            for index in island.modules.indices {
-                try? await Task.sleep(for: .seconds(index == 0 ? Island.animationDuration + 0.05 : 0.05))
+            try? await Task.sleep(for: .seconds(Island.animationDuration))
+            for module in island.modules {
+                try? await Task.sleep(for: .seconds(0.05))
                 guard !Task.isCancelled else { return }
-                built.insert(index)
+                built.insert(module.tabID)
             }
         }
     }

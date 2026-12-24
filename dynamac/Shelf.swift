@@ -31,6 +31,11 @@ final class Shelf: FileReceiver {
     private(set) var items: [ShelfItem] = []
     var isTargeted = false
 
+    let enabledKey = "showShelf"
+    var isEnabled = true {
+        didSet { if !isEnabled { clear() } }
+    }
+
     // Without this the implicit main-actor deinit crashes in the Swift runtime back-deployed to macOS 14.
     nonisolated deinit {}
 

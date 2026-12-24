@@ -4,30 +4,23 @@ import SwiftUI
 @Observable
 final class Playing: Module {
     enum Status: Equatable {
-        case off, nothing, unavailable
+        case nothing, unavailable
         case track(Playback)
     }
-
-    private static let enabledKey = "showPlaying"
 
     private(set) var status = Status.nothing
     private(set) var artwork: NSImage?
 
-    var isEnabled: Bool {
-        didSet {
-            defaults.set(isEnabled, forKey: Self.enabledKey)
-            apply()
-        }
+    let enabledKey = "showPlaying"
+    var isEnabled = true {
+        didSet { apply() }
     }
 
-    @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let source: PlayingSource
     @ObservationIgnored private var isStarted = false
 
-    init(defaults: UserDefaults = .standard, source: PlayingSource = PlayingSource()) {
-        self.defaults = defaults
+    init(source: PlayingSource = PlayingSource()) {
         self.source = source
-        isEnabled = defaults.object(forKey: Self.enabledKey) as? Bool ?? true
     }
 
     // Without this the implicit main-actor deinit crashes in the Swift runtime back-deployed to macOS 14.
@@ -45,7 +38,7 @@ final class Playing: Module {
     }
 
     private func apply() {
-        status = isEnabled ? .nothing : .off
+        status = .nothing
         artwork = nil
         guard isStarted else { return }
         isEnabled ? source.start() : source.stop()
@@ -84,8 +77,8 @@ final class Playing: Module {
     let symbol = "waveform"
     let cardHeight: CGFloat = 96
 
-    /// Playing always comes before the other Modules, even with nothing playing, unless it is turned off.
-    var wantsPill: Bool { status != .off }
+    /// Also with nothing playing.
+    var wantsPill: Bool { true }
 
     var isActive: Bool {
         if case .track(let playback) = status { playback.isPlaying } else { false }
@@ -93,7 +86,6 @@ final class Playing: Module {
 
     var pillText: String {
         switch status {
-        case .off: "Playing is off"
         case .nothing: "Nothing playing"
         case .unavailable: "Playing is not available"
         case .track(let playback): playback.title.isEmpty ? appName(playback.appID) : playback.title

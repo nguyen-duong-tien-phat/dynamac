@@ -27,12 +27,14 @@ final class IslandGeometryTests: XCTestCase {
 final class TabTests: XCTestCase {
     private final class FakeModule: Module {
         let title = "Fake", symbol = "star", wantsPill = false, cardHeight: CGFloat = 96, pillText = ""
+        let enabledKey = "showFake"
+        var isEnabled = true
         var pill: AnyView { AnyView(EmptyView()) }
         var card: AnyView { AnyView(Color.clear) }
     }
 
     func testTheCardGrowsWithItsTabs() {
-        let defaults = UserDefaults(suiteName: "dynamacTests")!
+        let defaults = UserDefaults(suiteName: "dynamacTests.TabTests")!
         let plain = IslandGeometry(screenFrame: CGRect(x: 0, y: 0, width: 1920, height: 1080), notch: nil,
                                    menuBarHeight: 30)
         var notched = plain
@@ -138,13 +140,13 @@ final class IslandTests: XCTestCase {
     private var defaults: UserDefaults!
 
     override func setUp() {
-        defaults = UserDefaults(suiteName: "dynamacTests")
-        defaults.removePersistentDomain(forName: "dynamacTests")
+        defaults = UserDefaults(suiteName: "dynamacTests.IslandTests")
+        defaults.removePersistentDomain(forName: "dynamacTests.IslandTests")
     }
 
     func testPanelFollowsThePointerAndNeverStaysBig() async throws {
         var pointer = CGPoint(x: -9999, y: -9999)
-        let island = Island(modules: [Playing(defaults: defaults), Shelf()], defaults: defaults) { pointer }
+        let island = Island(modules: [Playing(), Shelf()], defaults: defaults) { pointer }
         let dotFrame = island.panelFrame
         island.pointerMoved()
         XCTAssertEqual(island.state, .dot)
@@ -164,8 +166,8 @@ final class IslandTests: XCTestCase {
 
     /// Samples what is on screen while the Island resizes: its top edge must not move.
     func testTopEdgeStaysPutWhileAnimating() async throws {
-        let island = Island(modules: [Playing(defaults: defaults), Shelf(), CalendarModule(),
-                                      Clipboard(defaults: defaults)], defaults: defaults) { .zero }
+        let island = Island(modules: [Playing(), Shelf(), CalendarModule(),
+                                      Clipboard()], defaults: defaults) { .zero }
         try await Task.sleep(for: .seconds(0.4)) // A new window takes a moment to draw for the first time.
         let steps: [(String, () -> Void)] = [
             ("open", island.openCard), ("to Shelf", { island.select(1) }),
@@ -229,7 +231,7 @@ final class IslandTests: XCTestCase {
 
     func testOnlyTheActiveTabIsBlack() async throws {
         var pointer = CGPoint.zero
-        let island = Island(modules: [Playing(defaults: defaults), Shelf()], defaults: defaults) { pointer }
+        let island = Island(modules: [Playing(), Shelf()], defaults: defaults) { pointer }
         pointer = CGPoint(x: island.panelFrame.midX, y: island.panelFrame.midY) // Keeps the Card open.
         island.openCard()
         island.select(1)
@@ -263,7 +265,7 @@ final class IslandTests: XCTestCase {
 
     func testFileDragOpensTheShelf() {
         let shelf = Shelf()
-        let island = Island(modules: [Playing(defaults: defaults), shelf], defaults: defaults) { .zero }
+        let island = Island(modules: [Playing(), shelf], defaults: defaults) { .zero }
         island.fileDragEntered()
         XCTAssertEqual(island.state, .card)
         XCTAssertTrue(island.selected === shelf)
@@ -274,30 +276,58 @@ final class IslandTests: XCTestCase {
         XCTAssertEqual(shelf.items.count, 1)
     }
 
-    func testPlayingComesFirstUnlessOff() {
-        let playing = Playing(defaults: defaults), shelf = Shelf()
+    func testPlayingComesFirstUnlessTurnedOffOrMoved() {
+        let playing = Playing(), shelf = Shelf()
         let calendar = CalendarModule()
         let island = Island(modules: [playing, shelf, calendar], defaults: defaults) { .zero }
         shelf.add([URL(filePath: "/tmp/a")])
         island.openCard()
         XCTAssertTrue(island.selected === playing)
         island.close()
-        playing.isEnabled = false
+        island.setEnabled(playing, false)
         island.openCard()
         XCTAssertTrue(island.selected === shelf)
         shelf.clear()
         island.openCard()
         XCTAssertTrue(island.selected === calendar)
+        island.setEnabled(playing, true)
+        island.moveTabs(from: [2], to: 0)
+        XCTAssertTrue(island.selected === calendar, "the open tab stays open")
+        XCTAssertEqual(island.pillIndex, 0)
+        XCTAssertEqual(island.modules.map(\.title), ["Calendar", "Playing", "Shelf"])
+    }
+
+    func testTabsAreKeptAndOneAlwaysStays() {
+        func make() -> Island { Island(modules: [Playing(), Shelf(), CalendarModule()], defaults: defaults) { .zero } }
+        let island = make(), shelf = island.modules[1] as! Shelf
+        shelf.add([URL(filePath: "/tmp/a")])
+        island.openCard()
+        island.select(1)
+        island.setEnabled(shelf, false)
+        XCTAssertEqual(island.modules.map(\.title), ["Playing", "Calendar"])
+        XCTAssertEqual(island.selectedIndex, 0)
+        XCTAssertTrue(shelf.items.isEmpty)
+        XCTAssertFalse(island.takesFiles)
+        island.close()
+        island.fileDragEntered()
+        XCTAssertEqual(island.state, .dot)
+
+        island.moveTabs(from: [0], to: 3)
+        XCTAssertEqual(make().allModules.map(\.title), ["Shelf", "Calendar", "Playing"])
+        XCTAssertEqual(make().modules.map(\.title), ["Calendar", "Playing"])
+
+        island.modules.forEach { island.setEnabled($0, false) }
+        XCTAssertEqual(island.modules.map(\.title), ["Playing"])
+        defaults.set(false, forKey: "showPlaying")
+        XCTAssertEqual(make().modules.count, 1, "never without a tab, whatever is saved")
+
+        defaults.set(["Calendar"], forKey: "tabOrder")
+        XCTAssertEqual(make().allModules.map(\.title), ["Calendar", "Playing", "Shelf"], "new tabs go last")
     }
 
     func testSettingsPersist() {
         Island(modules: [Shelf()], defaults: defaults).restsAsPill = true
         XCTAssertTrue(Island(modules: [Shelf()], defaults: defaults).restsAsPill)
-        Playing(defaults: defaults).isEnabled = false
-        XCTAssertFalse(Playing(defaults: defaults).isEnabled)
-        XCTAssertTrue(Clipboard(defaults: defaults).isEnabled)
-        Clipboard(defaults: defaults).isEnabled = false
-        XCTAssertFalse(Clipboard(defaults: defaults).isEnabled)
     }
 }
 
@@ -392,13 +422,10 @@ final class PlaybackTests: XCTestCase {
 
 /// Uses a shell in place of the real helper, so nothing here reads or controls real media.
 final class PlayingSourceTests: XCTestCase {
-    private let defaults = UserDefaults(suiteName: "dynamacTests")!
-
     private func playing(_ script: String) -> (Playing, PlayingSource) {
-        defaults.removePersistentDomain(forName: "dynamacTests")
         let source = PlayingSource(executable: URL(filePath: "/bin/sh"), arguments: ["-c", script],
                                    firstRetryDelay: 0.05)
-        return (Playing(defaults: defaults, source: source), source)
+        return (Playing(source: source), source)
     }
 
     private func wait(_ condition: () -> Bool) async throws {
@@ -417,7 +444,7 @@ final class PlayingSourceTests: XCTestCase {
 
         let pid = try XCTUnwrap(source.processIdentifier)
         playing.isEnabled = false
-        XCTAssertEqual(playing.status, .off)
+        XCTAssertEqual(playing.status, .nothing)
         XCTAssertNil(source.processIdentifier)
         try await wait { kill(pid, 0) != 0 }
         playing.isEnabled = true
@@ -474,16 +501,13 @@ final class MonthGridTests: XCTestCase {
 
 /// Uses its own pasteboard, never the user's, and calls `poll` itself.
 final class ClipboardTests: XCTestCase {
-    private var defaults: UserDefaults!
     private var pasteboard: NSPasteboard!
     private var clipboard: Clipboard!
 
     override func setUp() {
-        defaults = UserDefaults(suiteName: "dynamacTests")
-        defaults.removePersistentDomain(forName: "dynamacTests")
         pasteboard = .withUniqueName()
         write("before the start")
-        clipboard = Clipboard(defaults: defaults, pasteboard: pasteboard.name, interval: .seconds(3600))
+        clipboard = Clipboard(pasteboard: pasteboard.name, interval: .seconds(3600))
         clipboard.start()
     }
 
@@ -604,7 +628,7 @@ final class ClipboardTests: XCTestCase {
     }
 
     func testPollsByItself() async throws {
-        clipboard = Clipboard(defaults: defaults, pasteboard: pasteboard.name, interval: .milliseconds(20))
+        clipboard = Clipboard(pasteboard: pasteboard.name, interval: .milliseconds(20))
         clipboard.start()
         write("one")
         for _ in 0..<100 where clipboard.clips.isEmpty { try await Task.sleep(for: .milliseconds(20)) }
@@ -746,8 +770,8 @@ final class NoticesTests: XCTestCase {
     private var defaults: UserDefaults!
 
     override func setUp() {
-        defaults = UserDefaults(suiteName: "dynamacTests")
-        defaults.removePersistentDomain(forName: "dynamacTests")
+        defaults = UserDefaults(suiteName: "dynamacTests.NoticesTests")
+        defaults.removePersistentDomain(forName: "dynamacTests.NoticesTests")
     }
 
     func testOnByDefaultAsksOnceAndStartsWhenAllowed() {
@@ -782,7 +806,7 @@ final class NoticesTests: XCTestCase {
 
     private func makeIsland(resting: String = "dot", pointer: @escaping () -> CGPoint = { CGPoint(x: -9999, y: -9999) }) -> Island {
         defaults.set(resting, forKey: "restingState")
-        return Island(modules: [Playing(defaults: defaults), Shelf()], defaults: defaults, pointer: pointer)
+        return Island(modules: [Playing(), Shelf()], defaults: defaults, pointer: pointer)
     }
 
     func testReturnsToTheRestingStateWithTheTopEdgeInPlace() async throws {

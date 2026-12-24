@@ -5,6 +5,7 @@ import SwiftUI
 final class Island {
     static let animationDuration: TimeInterval = 0.35
     private static let restingKey = "restingState"
+    private static let followsPointerKey = "followsPointer"
 
     let modules: [any Module]
     private(set) var selectedIndex = 0
@@ -22,6 +23,9 @@ final class Island {
     @ObservationIgnored private var polledAt: TimeInterval = 0
     @ObservationIgnored private var shrinkTask: Task<Void, Never>?
     @ObservationIgnored private let pointer: () -> CGPoint
+    /// The main display first.
+    @ObservationIgnored private let screens: () -> [IslandGeometry]
+    @ObservationIgnored private var pointerMonitors: [Any] = []
     @ObservationIgnored private let defaults: UserDefaults
 
     var state: IslandState { machine.state }
@@ -32,8 +36,9 @@ final class Island {
 
     var cardHeight: CGFloat { cardHeight(of: selected) }
 
+    /// Without the part beside the notch, which the tabs use as well.
     func cardHeight(of module: any Module) -> CGFloat {
-        max(module.cardHeight, TabBar.height(tabs: modules.count))
+        max(module.cardHeight, TabBar.height(tabs: modules.count) - geometry.topInset)
     }
 
     /// The size that no state goes beyond.
@@ -49,14 +54,25 @@ final class Island {
         }
     }
 
+    /// True to show on the display the pointer is on, false to stay on the main one.
+    var followsPointer: Bool {
+        didSet {
+            defaults.set(followsPointer, forKey: Self.followsPointerKey)
+            watchPointer()
+            goToScreen()
+        }
+    }
+
     init(modules: [any Module], defaults: UserDefaults = .standard,
+         screens: @escaping () -> [IslandGeometry] = { NSScreen.screens.map(\.islandGeometry) },
          pointer: @escaping () -> CGPoint = { NSEvent.mouseLocation }) {
         self.modules = modules
         self.defaults = defaults
         self.pointer = pointer
+        self.screens = screens
+        followsPointer = defaults.bool(forKey: Self.followsPointerKey)
         machine = IslandMachine(resting: defaults.string(forKey: Self.restingKey) == "pill" ? .pill : .dot)
-        geometry = NSScreen.screens.first?.islandGeometry
-            ?? IslandGeometry(screenFrame: .zero, notch: nil, menuBarHeight: 0)
+        geometry = screens().first ?? IslandGeometry(screenFrame: .zero, notch: nil, menuBarHeight: 0)
 
         panel = IslandPanel(island: self)
         panel.setFrame(targetFrame, display: true)
@@ -65,8 +81,10 @@ final class Island {
         NotificationCenter.default.addObserver(
             forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
         ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.screenChanged() }
+            MainActor.assumeIsolated { self?.goToScreen() }
         }
+        watchPointer()
+        if followsPointer { goToScreen() }
     }
 
     // Without this the implicit main-actor deinit crashes in the Swift runtime back-deployed to macOS 14.
@@ -121,10 +139,36 @@ final class Island {
         modules.lazy.compactMap { $0 as? any FileReceiver }.first
     }
 
-    private func screenChanged() {
-        guard let screen = NSScreen.screens.first else { return }
+    // MARK: Displays
+
+    private func watchPointer() {
+        pointerMonitors.forEach(NSEvent.removeMonitor)
+        pointerMonitors = []
+        guard followsPointer else { return }
+        let events: NSEvent.EventTypeMask = [.mouseMoved, .leftMouseDragged]
+        // The first sees events of other apps, the second those of Dynamac itself.
+        pointerMonitors = [
+            NSEvent.addGlobalMonitorForEvents(matching: events) { [weak self] _ in self?.followPointer() },
+            NSEvent.addLocalMonitorForEvents(matching: events) { [weak self] in
+                self?.followPointer()
+                return $0
+            },
+        ].compactMap { $0 }
+    }
+
+    /// Runs for every movement of the pointer, so it first rules out the usual case. An open Card stays until it closes.
+    func followPointer() {
+        guard followsPointer, state != .card, !NSMouseInRect(pointer(), geometry.screenFrame, false) else { return }
+        goToScreen()
+    }
+
+    private func goToScreen() {
+        let screens = screens()
+        let withPointer = followsPointer ? screens.first { NSMouseInRect(pointer(), $0.screenFrame, false) } : nil
+        guard let screen = withPointer ?? screens.first else { return }
         shrinkTask?.cancel()
-        geometry = screen.islandGeometry
+        leftBehind = nil
+        geometry = screen
         machine.close()
         updatePolling()
         panel.setFrame(targetFrame, display: true)
@@ -210,6 +254,7 @@ final class Island {
             try? await Task.sleep(for: .seconds(Self.animationDuration + 0.1))
             guard !Task.isCancelled, let self else { return }
             panel.setFrame(targetFrame, display: true)
+            followPointer()
             pointerMoved()
         }
     }

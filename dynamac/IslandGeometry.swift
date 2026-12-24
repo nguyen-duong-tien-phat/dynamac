@@ -3,11 +3,10 @@ import CoreGraphics
 /// Where the Island sits and how big it is, in AppKit screen coordinates (origin bottom left).
 struct IslandGeometry: Equatable {
     var screenFrame: CGRect
-    var notch: CGSize?
+    var notch: CGRect?
     var menuBarHeight: CGFloat
 
     static let cardWidth: CGFloat = 380
-    private static let notchMargin: CGFloat = 16
     /// Space above and below the Dot inside the menu bar, on a screen without a notch.
     private static let menuBarGap: CGFloat = 3
 
@@ -22,13 +21,14 @@ struct IslandGeometry: Equatable {
     /// A notice takes the place of the Dot or Pill, and goes below the Card. It has the width of the Card in both
     /// places, or its text would wrap differently while it moves.
     func size(for state: IslandState, cardHeight: CGFloat, hasNotice: Bool = false) -> CGSize {
-        let dotWidth = notch.map { $0.width + 2 * Self.notchMargin } ?? 56
+        let dotWidth = notch?.width ?? 56
         if hasNotice, state != .card {
             return CGSize(width: max(Self.cardWidth, dotWidth), height: topInset + NoticeView.height)
         }
         switch state {
         case .dot: return CGSize(width: dotWidth, height: dotHeight)
-        case .pill: return CGSize(width: max(300, dotWidth), height: topInset + pillRowHeight)
+        // Straight down from the notch, as if the notch itself grew.
+        case .pill: return CGSize(width: notch?.width ?? 300, height: topInset + pillRowHeight)
         case .card: return CGSize(width: max(Self.cardWidth, dotWidth), height: topInset + cardHeight + (hasNotice ? NoticeView.height : 0))
         }
     }
@@ -36,7 +36,8 @@ struct IslandGeometry: Equatable {
     func frame(for state: IslandState, cardHeight: CGFloat, hasNotice: Bool = false) -> CGRect {
         let size = size(for: state, cardHeight: cardHeight, hasNotice: hasNotice)
         let top = notch == nil ? screenFrame.maxY - Self.menuBarGap : screenFrame.maxY
-        return CGRect(x: screenFrame.midX - size.width / 2, y: top - size.height,
+        // The notch is not always exactly in the middle.
+        return CGRect(x: (notch ?? screenFrame).midX - size.width / 2, y: top - size.height,
                       width: size.width, height: size.height)
     }
 }

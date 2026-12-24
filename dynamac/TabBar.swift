@@ -59,7 +59,8 @@ struct CardBlock: Shape {
 
     /// Index of the active tab, or a value in between while the tab slides.
     var selection: CGFloat
-    var topInset: CGFloat
+    /// On a notch screen the Card comes out of the screen's edge, so the panel has no corner there.
+    var isTopSquare = false
 
     var animatableData: CGFloat {
         get { selection }
@@ -68,15 +69,14 @@ struct CardBlock: Shape {
 
     func path(in rect: CGRect) -> Path {
         let position = max(0, selection)
-        let inset = topInset + TabBar.margin
         // The first tab also covers the space above it, so it runs into the top edge of the Card.
-        let slid = rect.minY + position * TabBar.tabHeight + min(1, position) * inset
+        let slid = rect.minY + position * TabBar.tabHeight + min(1, position) * TabBar.margin
         let top = max(rect.minY, min(rect.maxY - TabBar.tabHeight, slid))
-        let end = rect.minY + inset + (position + 1) * TabBar.tabHeight
+        let end = rect.minY + TabBar.margin + (position + 1) * TabBar.tabHeight
         // Likewise the last tab of a Card that is only as high as its tabs.
         let room = max(0, rect.maxY - TabBar.margin - end)
         let bottom = min(rect.maxY, end + TabBar.margin * max(0, 1 - room / TabBar.tabHeight))
-        // Near an edge of the Card the two corners between it and the tab shrink, until the tab runs into the edge.
+        // Near an edge of the Card the corners there shrink, until the tab runs into the edge.
         let corners = Self.cornerRadius + Self.jointRadius
         let above = min(1, (top - rect.minY) / corners), below = min(1, (rect.maxY - bottom) / corners)
         let panel = rect.minX + TabBar.width
@@ -86,10 +86,10 @@ struct CardBlock: Shape {
             path.addArc(tangent1End: CGPoint(x: x, y: y), tangent2End: CGPoint(x: nextX, y: nextY), radius: radius)
         }
         path.move(to: CGPoint(x: rect.maxX, y: rect.minY))
-        corner(panel, rect.minY, to: panel, top, radius: Self.cornerRadius * above)
+        corner(panel, rect.minY, to: panel, top, radius: isTopSquare ? 0 : Self.cornerRadius * above)
         corner(panel, top, to: rect.minX, top, radius: Self.jointRadius * above)
-        corner(rect.minX, top, to: rect.minX, bottom, radius: Self.cornerRadius)
-        corner(rect.minX, bottom, to: panel, bottom, radius: Self.cornerRadius)
+        corner(rect.minX, top, to: rect.minX, bottom, radius: Self.cornerRadius * above)
+        corner(rect.minX, bottom, to: panel, bottom, radius: Self.cornerRadius * below)
         corner(panel, bottom, to: panel, rect.maxY, radius: Self.jointRadius * below)
         corner(panel, rect.maxY, to: rect.maxX, rect.maxY, radius: Self.cornerRadius * below)
         path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))

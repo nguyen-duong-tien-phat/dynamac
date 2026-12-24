@@ -64,7 +64,7 @@ Found a problem or have an idea? [Open an issue](../../issues).
 
 <br>
 
-- Native **Swift + SwiftUI**, no third-party dependencies, with a borderless `NSPanel` pinned to the top-centre of the main display.
+- Native **Swift + SwiftUI**, no third-party dependencies, with a borderless `NSPanel` pinned to the top-centre of the main display, or of the display the pointer is on.
 - Playing through macOS's own now-playing data, so it needs no permission. This is a **private framework** (MediaRemote) that only answers Apple-signed processes, so a small helper library runs inside the system's `perl`. A macOS update can break it; the rest of the app would keep working. It reads titles and artwork, never web addresses.
 - Notifications through the **Accessibility API**: an observer on Notification Center's process reads a new banner and moves its window off the screen. It is event driven, and the text stays in memory. A banner it cannot read or move, alerts, anything with buttons and widgets stay where macOS puts them. macOS does not document how its banners are built, so an update can break this; you then see the normal banners.
 - Shelf through AppKit drag and drop on the panel.

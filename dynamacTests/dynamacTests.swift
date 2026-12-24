@@ -3,15 +3,15 @@ import XCTest
 @testable import Dynamac
 
 final class IslandGeometryTests: XCTestCase {
-    private let screen = CGRect(x: 0, y: 0, width: 1512, height: 982)
-
-    func testNotchDotIsWiderThanTheNotchAndTouchesTheTop() {
-        let geometry = IslandGeometry(screenFrame: screen, notch: CGSize(width: 200, height: 32), menuBarHeight: 32)
-        XCTAssertEqual(geometry.frame(for: .dot, cardHeight: 128), CGRect(x: 640, y: 950, width: 232, height: 32))
-        XCTAssertEqual(geometry.size(for: .pill, cardHeight: 128), CGSize(width: 300, height: 60))
-        XCTAssertEqual(geometry.frame(for: .card, cardHeight: 128).maxY, screen.maxY)
+    func testDotAndPillAreExactlyAsWideAsTheNotch() {
+        // Measured on a MacBook Air: the notch is half a point right of the middle.
+        let screen = CGRect(x: 0, y: 0, width: 1470, height: 956)
+        let notch = CGRect(x: 646, y: 924, width: 179, height: 32)
+        let geometry = IslandGeometry(screenFrame: screen, notch: notch, menuBarHeight: 33)
+        XCTAssertEqual(geometry.frame(for: .dot, cardHeight: 128), notch)
+        XCTAssertEqual(geometry.frame(for: .pill, cardHeight: 128), CGRect(x: 646, y: 896, width: 179, height: 60))
         XCTAssertEqual(geometry.frame(for: .card, cardHeight: 128, hasNotice: true),
-                       CGRect(x: 566, y: 982 - 32 - 128 - 62, width: 380, height: 32 + 128 + 62))
+                       CGRect(x: 545.5, y: 956 - 32 - 128 - 62, width: 380, height: 32 + 128 + 62))
         XCTAssertEqual(geometry.size(for: .dot, cardHeight: 128, hasNotice: true), CGSize(width: 380, height: 94))
     }
 
@@ -33,8 +33,16 @@ final class TabTests: XCTestCase {
 
     func testTheCardGrowsWithItsTabs() {
         let defaults = UserDefaults(suiteName: "dynamacTests")!
-        for (count, height) in [(1, 96), (4, 136), (5, 166), (8, 256)] as [(Int, CGFloat)] {
-            let island = Island(modules: (0..<count).map { _ in FakeModule() }, defaults: defaults) { .zero }
+        let plain = IslandGeometry(screenFrame: CGRect(x: 0, y: 0, width: 1920, height: 1080), notch: nil,
+                                   menuBarHeight: 30)
+        var notched = plain
+        notched.notch = CGRect(x: 860, y: 1048, width: 200, height: 32)
+        // Beside a notch the tabs start at the top of the screen, so the Card needs less below it.
+        for (geometry, count, height) in [(plain, 1, 96), (plain, 4, 136), (plain, 5, 166), (plain, 8, 256),
+                                          (notched, 1, 96), (notched, 4, 104), (notched, 8, 224)]
+            as [(IslandGeometry, Int, CGFloat)] {
+            let island = Island(modules: (0..<count).map { _ in FakeModule() }, defaults: defaults,
+                                screens: { [geometry] }, pointer: { .zero })
             XCTAssertEqual(TabBar.height(tabs: count), CGFloat(count) * 30 + 16)
             XCTAssertEqual(island.cardHeight, height)
             XCTAssertEqual(island.cardHeight(of: CalendarModule()), max(210, height))
@@ -44,18 +52,18 @@ final class TabTests: XCTestCase {
 
     func testTheBlockIsOnePieceInsideTheCardForEveryTab() {
         for count in [1, 4, 5, 8] {
-            for inset in [0, 32] as [CGFloat] {
+            for isTopSquare in [false, true] {
                 // The shortest Card, where the last tab touches the bottom, and a taller one.
                 for extra in [0, 10, 74] as [CGFloat] {
-                    let card = CGRect(x: 0, y: 0, width: 380, height: inset + TabBar.height(tabs: count) + extra)
+                    let card = CGRect(x: 0, y: 0, width: 380, height: TabBar.height(tabs: count) + extra)
                     // Includes the places between two tabs, and an overshoot at both ends.
                     for step in -1...(count * 10) {
-                        let path = CardBlock(selection: CGFloat(step) / 10, topInset: inset).path(in: card)
-                        let name = "\(count) tabs, inset \(inset), extra \(extra), step \(step)"
+                        let path = CardBlock(selection: CGFloat(step) / 10, isTopSquare: isTopSquare).path(in: card)
+                        let name = "\(count) tabs, square \(isTopSquare), extra \(extra), step \(step)"
                         XCTAssertTrue(card.insetBy(dx: -0.01, dy: -0.01).contains(path.boundingRect), name)
                         guard step >= 0, step % 10 == 0, step / 10 < count else { continue }
                         for tab in 0..<count {
-                            let y = inset + TabBar.margin + (CGFloat(tab) + 0.5) * TabBar.tabHeight
+                            let y = TabBar.margin + (CGFloat(tab) + 0.5) * TabBar.tabHeight
                             XCTAssertEqual(path.contains(CGPoint(x: 1, y: y)), tab == step / 10, name)
                             // From the active icon to the panel there is no gap.
                             let joint = CGPoint(x: TabBar.width - 0.5, y: y)
@@ -70,15 +78,16 @@ final class TabTests: XCTestCase {
 
     func testTheJointsAreRoundedAndTheFirstAndLastTabsRunIntoTheEdges() {
         let card = CGRect(x: 0, y: 0, width: 380, height: 136)
-        func block(_ tab: CGFloat) -> Path { CardBlock(selection: tab, topInset: 0).path(in: card) }
+        func block(_ tab: CGFloat) -> Path { CardBlock(selection: tab).path(in: card) }
         XCTAssertTrue(block(1).contains(CGPoint(x: 41, y: 37)), "concave above")
         XCTAssertTrue(block(1).contains(CGPoint(x: 41, y: 69)), "concave below")
         XCTAssertFalse(block(1).contains(CGPoint(x: 1, y: 39)), "convex on the left")
         XCTAssertFalse(block(1).contains(CGPoint(x: 43, y: 1)), "convex at the top of the panel")
         XCTAssertTrue(block(0).contains(CGPoint(x: 43, y: 0.5)))
         XCTAssertTrue(block(3).contains(CGPoint(x: 43, y: 135.5)))
-        // Beside a notch, the first tab covers the strip above it as well.
-        XCTAssertTrue(CardBlock(selection: 0, topInset: 32).path(in: card).contains(CGPoint(x: 20, y: 2)))
+        // On a notch screen the Card itself has square corners at the top.
+        XCTAssertTrue(block(0).contains(CGPoint(x: 0.5, y: 0.5)))
+        XCTAssertTrue(CardBlock(selection: 1, isTopSquare: true).path(in: card).contains(CGPoint(x: 42.5, y: 0.5)))
     }
 }
 
@@ -179,6 +188,45 @@ final class IslandTests: XCTestCase {
         }
     }
 
+    func testFollowsThePointerToAnotherDisplay() {
+        let main = IslandGeometry(screenFrame: CGRect(x: 0, y: 0, width: 1470, height: 956),
+                                  notch: CGRect(x: 646, y: 924, width: 179, height: 32), menuBarHeight: 33)
+        let left = IslandGeometry(screenFrame: CGRect(x: -1920, y: 0, width: 1920, height: 1080),
+                                  notch: nil, menuBarHeight: 30)
+        var screens = [main, left], pointer = CGPoint(x: -500, y: 1080) // The very top of the left display.
+        func make() -> Island {
+            Island(modules: [Shelf()], defaults: defaults, screens: { screens }, pointer: { pointer })
+        }
+        let island = make()
+        island.followPointer()
+        XCTAssertEqual(island.geometry, main, "stays on the main display by default")
+
+        island.followsPointer = true
+        XCTAssertEqual(island.geometry, left)
+        XCTAssertEqual(island.panelFrame, left.frame(for: .dot, cardHeight: 0))
+        XCTAssertEqual(make().geometry, left, "the choice is kept")
+
+        island.openCard()
+        pointer = CGPoint(x: 700, y: 400)
+        island.followPointer()
+        XCTAssertEqual(island.geometry, left, "an open Card stays")
+        island.close()
+        island.followPointer()
+        XCTAssertEqual(island.geometry, main)
+
+        pointer = CGPoint(x: -500, y: 500)
+        island.followPointer()
+        screens = [main] // The left display is unplugged.
+        NotificationCenter.default.post(name: NSApplication.didChangeScreenParametersNotification, object: nil)
+        XCTAssertEqual(island.geometry, main)
+
+        screens = [main, left]
+        island.followPointer()
+        XCTAssertEqual(island.geometry, left)
+        island.followsPointer = false
+        XCTAssertEqual(island.geometry, main)
+    }
+
     func testOnlyTheActiveTabIsBlack() async throws {
         var pointer = CGPoint.zero
         let island = Island(modules: [Playing(defaults: defaults), Shelf()], defaults: defaults) { pointer }
@@ -188,7 +236,7 @@ final class IslandTests: XCTestCase {
         try await Task.sleep(for: .seconds(0.4 + Island.animationDuration))
         let bitmap = try picture(of: island), scale = CGFloat(bitmap.pixelsWide) / island.panelFrame.width
         let blue = [0.5, 1.5].map { tab in
-            bitmap.colorAt(x: Int(5 * scale), y: Int((island.geometry.topInset + TabBar.margin + tab * TabBar.tabHeight) * scale))?
+            bitmap.colorAt(x: Int(5 * scale), y: Int((TabBar.margin + tab * TabBar.tabHeight) * scale))?
                 .blueComponent ?? -1
         }
         XCTAssertEqual(blue[0], 43 / 255, accuracy: 0.05)

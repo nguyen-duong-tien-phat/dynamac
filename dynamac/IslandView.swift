@@ -34,10 +34,11 @@ struct IslandView: View {
         .background(.black)
         .clipShape(shape)
         .overlay {
-            if !isNotchDot {
+            if hasEdge {
                 // Keeps the Island visible over other black windows. A gradient here would be redrawn on the CPU for
                 // every frame of a resize, which dropped frames.
-                shape.strokeBorder(.white.opacity(0.12))
+                // On a notch screen its top line lies outside the window: the Island comes out of the screen's edge.
+                shape.strokeBorder(.white.opacity(0.12)).padding(.top, geometry.notch == nil ? 0 : -2)
             }
         }
         .foregroundStyle(.white)
@@ -45,7 +46,8 @@ struct IslandView: View {
         .environment(\.colorScheme, .dark)
     }
 
-    private var isNotchDot: Bool { island.state == .dot && island.notice == nil && island.geometry.notch != nil }
+    /// The Dot and Pill have none below a notch, where it would set them apart from it.
+    private var hasEdge: Bool { island.geometry.notch == nil || island.state == .card || island.notice != nil }
 
     private var radius: CGFloat {
         if island.notice != nil, island.state != .card { return 20 }
@@ -107,10 +109,11 @@ struct IslandView: View {
             ModuleCards(island: island)
                 .padding(.vertical, Self.cardMargin)
                 .padding(.trailing, 14)
+                // Only the content has to stay clear of the notch. The column is beside it.
+                .padding(.top, island.geometry.topInset)
         }
-        .padding(.top, island.geometry.topInset)
         .background {
-            CardBlock(selection: CGFloat(island.selectedIndex), topInset: island.geometry.topInset)
+            CardBlock(selection: CGFloat(island.selectedIndex), isTopSquare: island.geometry.notch != nil)
                 .fill(.black)
                 .background(alignment: .leading) {
                     Color.rail.frame(width: TabBar.width + CardBlock.cornerRadius)

@@ -19,7 +19,7 @@ Out until v1.1: Timer, System HUD, auto-update, other displays, Shelf persisted 
 
 A **Notice** (a macOS notification) takes the place of the Dot or Pill for a moment. While a Card is open it goes below it, and the Card stays as it is.
 
-Settings has one toggle: resting state is **Dot** or **Pill**. On a Mac without a notch the resting Island stays visible; on a notch Mac it blends into the notch. Main display only. Stays above full-screen apps.
+Settings has one toggle: resting state is **Dot** or **Pill**. On a Mac without a notch the resting Island stays visible; on a notch Mac it blends into the notch. Shows on the main display, or on the one the pointer is on (a setting). Stays above full-screen apps.
 
 ## Milestones
 
@@ -35,7 +35,7 @@ Settings has one toggle: resting state is **Dot** or **Pill**. On a Mac without 
 
 ### M2. A window pinned to the top
 - **Do:** a borderless panel, top-centre of the main display, always on top, over full-screen apps. Read the notch size from the screen (`safeAreaInsets`, `auxiliaryTopLeftArea`) with a fallback size when there is no notch.
-- **Dot rule:** a screen with a notch always uses the notch Dot (the screen's real notch size, made 16 px wider on each side so it can be hovered; height unchanged). A screen without a notch (external monitor) uses the no-notch Dot (capsule 56 px wide) placed inside the menu bar, and the Pill and Card grow down from the same top edge, which never moves. The Island sits on the main display only.
+- **Dot rule:** a screen with a notch always uses the notch Dot (the screen's real notch size, and nothing outside it; the Pill grows straight down from it at the same width). A screen without a notch (external monitor) uses the no-notch Dot (capsule 56 px wide) placed inside the menu bar, and the Pill and Card grow down from the same top edge, which never moves. The Island sits on the main display only.
 - **Done when:** a dark dot sits in the notch on your Mac, and on an external monitor it shows the small capsule instead.
 
 ### M3. The three states
@@ -84,7 +84,7 @@ Settings has one toggle: resting state is **Dot** or **Pill**. On a Mac without 
 - **Done when:** someone else can download the `.dmg` and run it on their Mac.
 
 ## Later (v1.1+)
-Timer, System HUD (may fight the OS), Shelf persistence, multiple displays, Sparkle auto-update, notarisation if you ever get a developer account.
+Timer, System HUD (may fight the OS), Shelf persistence, Sparkle auto-update, notarisation if you ever get a developer account.
 
 ## Decide when you reach it
 - Playing: what shows with no Source playing.

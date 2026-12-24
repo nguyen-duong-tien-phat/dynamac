@@ -65,6 +65,15 @@ private struct SettingsView: View {
                             island.restsAsPill = $0 == 1
                         }
                     }
+                    SettingsRow("Show on") {
+                        SegmentedSwitcher(titles: ["Main display", "Active display"],
+                                          selection: island.followsPointer ? 1 : 0) {
+                            island.followsPointer = $0 == 1
+                        }
+                    }
+                    if island.followsPointer {
+                        note("Dynamac moves to the display your pointer is on.").padding(.bottom, 8)
+                    }
                     SettingsRow("Keep clipboard history") {
                         Toggle("Keep clipboard history", isOn: $clipboard.isEnabled)
                     }

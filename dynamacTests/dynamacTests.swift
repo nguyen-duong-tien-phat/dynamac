@@ -1,4 +1,4 @@
-import AppKit
+import SwiftUI
 import XCTest
 @testable import Dynamac
 
@@ -8,16 +8,77 @@ final class IslandGeometryTests: XCTestCase {
     func testNotchDotIsWiderThanTheNotchAndTouchesTheTop() {
         let geometry = IslandGeometry(screenFrame: screen, notch: CGSize(width: 200, height: 32), menuBarHeight: 32)
         XCTAssertEqual(geometry.frame(for: .dot, cardHeight: 128), CGRect(x: 640, y: 950, width: 232, height: 32))
-        XCTAssertEqual(geometry.size(for: .pill, cardHeight: 128), CGSize(width: 300, height: 68))
+        XCTAssertEqual(geometry.size(for: .pill, cardHeight: 128), CGSize(width: 300, height: 60))
         XCTAssertEqual(geometry.frame(for: .card, cardHeight: 128).maxY, screen.maxY)
+        XCTAssertEqual(geometry.frame(for: .card, cardHeight: 128, hasNotice: true),
+                       CGRect(x: 566, y: 982 - 32 - 128 - 62, width: 380, height: 32 + 128 + 62))
+        XCTAssertEqual(geometry.size(for: .dot, cardHeight: 128, hasNotice: true), CGSize(width: 380, height: 94))
     }
 
     func testDotSitsInsideTheMenuBarWithoutANotch() {
         let offset = CGRect(x: 100, y: -50, width: 1920, height: 1080)
         let geometry = IslandGeometry(screenFrame: offset, notch: nil, menuBarHeight: 30)
         XCTAssertEqual(geometry.frame(for: .dot, cardHeight: 128), CGRect(x: 1032, y: 1003, width: 56, height: 24))
-        XCTAssertEqual(geometry.frame(for: .pill, cardHeight: 128), CGRect(x: 910, y: 991, width: 300, height: 36))
+        XCTAssertEqual(geometry.frame(for: .pill, cardHeight: 128), CGRect(x: 910, y: 1003, width: 300, height: 24))
         XCTAssertEqual(geometry.frame(for: .card, cardHeight: 128).maxY, 1027)
+    }
+}
+
+final class TabTests: XCTestCase {
+    private final class FakeModule: Module {
+        let title = "Fake", symbol = "star", wantsPill = false, cardHeight: CGFloat = 96, pillText = ""
+        var pill: AnyView { AnyView(EmptyView()) }
+        var card: AnyView { AnyView(Color.clear) }
+    }
+
+    func testTheCardGrowsWithItsTabs() {
+        let defaults = UserDefaults(suiteName: "dynamacTests")!
+        for (count, height) in [(1, 96), (4, 136), (5, 166), (8, 256)] as [(Int, CGFloat)] {
+            let island = Island(modules: (0..<count).map { _ in FakeModule() }, defaults: defaults) { .zero }
+            XCTAssertEqual(TabBar.height(tabs: count), CGFloat(count) * 30 + 16)
+            XCTAssertEqual(island.cardHeight, height)
+            XCTAssertEqual(island.cardHeight(of: CalendarModule()), max(210, height))
+            XCTAssertEqual(island.maxSize.height, island.geometry.topInset + height + NoticeView.height)
+        }
+    }
+
+    func testTheBlockIsOnePieceInsideTheCardForEveryTab() {
+        for count in [1, 4, 5, 8] {
+            for inset in [0, 32] as [CGFloat] {
+                // The shortest Card, where the last tab touches the bottom, and a taller one.
+                for extra in [0, 10, 74] as [CGFloat] {
+                    let card = CGRect(x: 0, y: 0, width: 380, height: inset + TabBar.height(tabs: count) + extra)
+                    // Includes the places between two tabs, and an overshoot at both ends.
+                    for step in -1...(count * 10) {
+                        let path = CardBlock(selection: CGFloat(step) / 10, topInset: inset).path(in: card)
+                        let name = "\(count) tabs, inset \(inset), extra \(extra), step \(step)"
+                        XCTAssertTrue(card.insetBy(dx: -0.01, dy: -0.01).contains(path.boundingRect), name)
+                        guard step >= 0, step % 10 == 0, step / 10 < count else { continue }
+                        for tab in 0..<count {
+                            let y = inset + TabBar.margin + (CGFloat(tab) + 0.5) * TabBar.tabHeight
+                            XCTAssertEqual(path.contains(CGPoint(x: 1, y: y)), tab == step / 10, name)
+                            // From the active icon to the panel there is no gap.
+                            let joint = CGPoint(x: TabBar.width - 0.5, y: y)
+                            XCTAssertEqual(path.contains(joint), tab == step / 10, name)
+                            XCTAssertTrue(path.contains(CGPoint(x: TabBar.width + 0.5, y: y)), name)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    func testTheJointsAreRoundedAndTheFirstAndLastTabsRunIntoTheEdges() {
+        let card = CGRect(x: 0, y: 0, width: 380, height: 136)
+        func block(_ tab: CGFloat) -> Path { CardBlock(selection: tab, topInset: 0).path(in: card) }
+        XCTAssertTrue(block(1).contains(CGPoint(x: 41, y: 37)), "concave above")
+        XCTAssertTrue(block(1).contains(CGPoint(x: 41, y: 69)), "concave below")
+        XCTAssertFalse(block(1).contains(CGPoint(x: 1, y: 39)), "convex on the left")
+        XCTAssertFalse(block(1).contains(CGPoint(x: 43, y: 1)), "convex at the top of the panel")
+        XCTAssertTrue(block(0).contains(CGPoint(x: 43, y: 0.5)))
+        XCTAssertTrue(block(3).contains(CGPoint(x: 43, y: 135.5)))
+        // Beside a notch, the first tab covers the strip above it as well.
+        XCTAssertTrue(CardBlock(selection: 0, topInset: 32).path(in: card).contains(CGPoint(x: 20, y: 2)))
     }
 }
 
@@ -102,6 +163,9 @@ final class IslandTests: XCTestCase {
             ("to Calendar", { island.select(2) }), ("to Clipboard", { island.select(3) }),
             ("to Playing", { island.select(0) }), ("close", island.close),
             ("open again", island.openCard),
+            ("notice below", { island.show(notice(1)) }), ("to Shelf with it", { island.select(1) }),
+            ("notice on its own", island.close), ("back under the Card", island.openCard),
+            ("notice gone", island.dismissNotice), ("close again", island.close),
         ]
         for (name, step) in steps {
             step()
@@ -115,18 +179,38 @@ final class IslandTests: XCTestCase {
         }
     }
 
+    func testOnlyTheActiveTabIsBlack() async throws {
+        var pointer = CGPoint.zero
+        let island = Island(modules: [Playing(defaults: defaults), Shelf()], defaults: defaults) { pointer }
+        pointer = CGPoint(x: island.panelFrame.midX, y: island.panelFrame.midY) // Keeps the Card open.
+        island.openCard()
+        island.select(1)
+        try await Task.sleep(for: .seconds(0.4 + Island.animationDuration))
+        let bitmap = try picture(of: island), scale = CGFloat(bitmap.pixelsWide) / island.panelFrame.width
+        let blue = [0.5, 1.5].map { tab in
+            bitmap.colorAt(x: Int(5 * scale), y: Int((island.geometry.topInset + TabBar.margin + tab * TabBar.tabHeight) * scale))?
+                .blueComponent ?? -1
+        }
+        XCTAssertEqual(blue[0], 43 / 255, accuracy: 0.05)
+        XCTAssertEqual(blue[1], 0, accuracy: 0.01)
+    }
+
     /// Transparent pixel rows above the Island, at the middle of its window.
     private func topGap(of island: Island) throws -> Int {
+        let bitmap = try picture(of: island)
+        return (0..<bitmap.pixelsHigh).first {
+            (bitmap.colorAt(x: bitmap.pixelsWide / 2, y: $0)?.alphaComponent ?? 0) > 0.3
+        } ?? bitmap.pixelsHigh
+    }
+
+    private func picture(of island: Island) throws -> NSBitmapImageRep {
         let window = try XCTUnwrap(NSApp.windows.last { $0 is IslandPanel && $0.frame == island.panelFrame })
         typealias Capture = @convention(c) (CGRect, UInt32, UInt32, UInt32) -> Unmanaged<CGImage>?
         // Hidden from Swift by the SDK, but still the way to read our own window without a permission.
         let symbol = try XCTUnwrap(dlsym(UnsafeMutableRawPointer(bitPattern: -2), "CGWindowListCreateImage"))
         let image = try XCTUnwrap(unsafeBitCast(symbol, to: Capture.self)(
             .null, 1 << 3, UInt32(window.windowNumber), 1 << 0 | 1 << 4)?.takeRetainedValue())
-        let bitmap = NSBitmapImageRep(cgImage: image)
-        return (0..<bitmap.pixelsHigh).first {
-            (bitmap.colorAt(x: bitmap.pixelsWide / 2, y: $0)?.alphaComponent ?? 0) > 0.3
-        } ?? bitmap.pixelsHigh
+        return NSBitmapImageRep(cgImage: image)
     }
 
     func testFileDragOpensTheShelf() {
@@ -310,29 +394,27 @@ final class MonthGridTests: XCTestCase {
         return calendar
     }
 
-    /// The month, and the first and last of its 42 days.
+    /// The month, its first and last day, and how it fills the grid.
     private func grid(_ year: Int, _ month: Int, offset: Int = 0, firstWeekday: Int = 2) -> [String] {
         let calendar = calendar(firstWeekday: firstWeekday)
         let date = calendar.date(from: DateComponents(year: year, month: month, day: 28, hour: 15))!
         let grid = MonthGrid(around: date, offset: offset, calendar: calendar)
-        XCTAssertEqual(grid.days.count, 42)
-        XCTAssertEqual(Set(grid.days).count, 42)
-        return [grid.month, grid.days[0], grid.days[41]].map { $0.formatted(.iso8601.year().month().day()) }
+        return [grid.month, grid.days.first!, grid.days.last!].map { $0.formatted(.iso8601.year().month().day()) }
+            + ["\(grid.leading) empty", "\(grid.weeks) weeks"]
     }
 
     func testFirstWeekday() {
-        XCTAssertEqual(grid(2026, 12, firstWeekday: 1), ["2026-12-01", "2026-11-29", "2027-01-09"])
-        XCTAssertEqual(grid(2026, 12, firstWeekday: 2), ["2026-12-01", "2026-11-30", "2027-01-10"])
+        XCTAssertEqual(grid(2026, 12, firstWeekday: 1), ["2026-12-01", "2026-12-01", "2026-12-31", "2 empty", "5 weeks"])
+        XCTAssertEqual(grid(2026, 12, firstWeekday: 2), ["2026-12-01", "2026-12-01", "2026-12-31", "1 empty", "5 weeks"])
     }
 
     func testFourAndSixWeekMonths() {
-        XCTAssertEqual(grid(2027, 2), ["2027-02-01", "2027-02-01", "2027-03-14"])
-        XCTAssertEqual(grid(2026, 8), ["2026-08-01", "2026-07-27", "2026-09-06"])
+        XCTAssertEqual(grid(2027, 2), ["2027-02-01", "2027-02-01", "2027-02-28", "0 empty", "4 weeks"])
+        XCTAssertEqual(grid(2026, 8), ["2026-08-01", "2026-08-01", "2026-08-31", "5 empty", "6 weeks"])
     }
 
     func testLeapFebruary() {
-        let days = MonthGrid(around: Date(timeIntervalSince1970: 1_834_000_000), calendar: calendar(firstWeekday: 2)).days
-        XCTAssertEqual(days.filter { calendar(firstWeekday: 2).component(.month, from: $0) == 2 }.count, 29)
+        XCTAssertEqual(grid(2028, 2)[2], "2028-02-29")
     }
 
     func testMovingAcrossYears() {
@@ -479,5 +561,304 @@ final class ClipboardTests: XCTestCase {
         write("one")
         for _ in 0..<100 where clipboard.clips.isEmpty { try await Task.sleep(for: .milliseconds(20)) }
         XCTAssertEqual(clipboard.clips.map(\.label), ["one"])
+    }
+}
+
+final class BannerNodeTests: XCTestCase {
+    private func text(_ value: String, _ identifier: String = "") -> BannerNode {
+        BannerNode(role: "AXStaticText", identifier: identifier, value: value)
+    }
+
+    private func banner(_ children: [BannerNode], subrole: String = "AXNotificationCenterBanner",
+                        description: String = "", stacking: String = "") -> BannerNode {
+        BannerNode(role: "AXGroup", subrole: subrole, description: description, stacking: stacking, children: children)
+    }
+
+    private func window(_ children: BannerNode...) -> BannerNode {
+        BannerNode(role: "AXWindow", children: [BannerNode(role: "AXGroup", children: [
+            BannerNode(role: "AXScrollArea", children: children),
+        ])])
+    }
+
+    private func contents(_ node: BannerNode) -> [Notice.Content]? {
+        if case .banners(let banners) = node.window { banners.map(\.content) } else { nil }
+    }
+
+    func testNamedTexts() {
+        let node = window(banner(
+            [text("now", "date"), text("Lunch, at 12?", "title"), text("Team", "subtitle"), text("See\nyou", "body")],
+            description: "Messages, Lunch, at 12?, Team, See you",
+            stacking: "bundleIdentifier=com.apple.MobileSMS,threadIdentifier=a=b"))
+        XCTAssertEqual(contents(node), [Notice.Content(app: "Messages", bundleID: "com.apple.MobileSMS",
+                                                       title: "Lunch, at 12?", subtitle: "Team", body: "See you")])
+    }
+
+    func testTextsWithoutNamesGoByTheirOrder() {
+        XCTAssertEqual(contents(window(banner([text("T"), text("S"), text("B")]))),
+                       [Notice.Content(title: "T", subtitle: "S", body: "B")])
+        XCTAssertEqual(contents(window(banner([text("T"), text("B")]))), [Notice.Content(title: "T", body: "B")])
+    }
+
+    func testAGroupGivesTheBannersInIt() {
+        let group = banner([banner([text("1")]), banner([text("2")])], subrole: "AXNotificationCenterBannerStack")
+        XCTAssertEqual(contents(window(group))?.map(\.title), ["1", "2"])
+    }
+
+    func testAnythingUnknownStaysWhereItIs() {
+        let good = banner([text("T", "title")])
+        for (name, node) in [
+            "an alert": window(banner([text("T", "title")], subrole: "AXNotificationCenterAlert")),
+            "a question": window(banner([text("T", "title"), BannerNode(role: "AXButton")])),
+            "no text": window(banner([])), "too many texts": window(banner(["1", "2", "3", "4"].map { text($0) })),
+            "unknown names": window(banner([text("T", "headline")])),
+            "one unreadable of two": window(good, banner([])),
+            "a button beside it": window(good, BannerNode(role: "AXButton")),
+            "a widget beside it": window(good, BannerNode(role: "AXGroup", identifier: "widget-local:1")),
+            "Notification Center": window(BannerNode(role: "AXGroup", identifier: "AXNotificationListItems", children: [good])),
+        ] {
+            guard case .other = node.window else { return XCTFail(name) }
+        }
+        let place = BannerNode(role: "AXGroup", identifier: "widgets-overlay-view")
+        XCTAssertEqual(contents(window(good, place))?.count, 1, "the empty place for widgets is always there")
+        guard case .empty = window(place).window else { return XCTFail("empty") }
+    }
+
+    func testOnlyAddingWhatWasMissingIsAnUpdate() {
+        let new = Notice.Content(title: "T", body: "B")
+        XCTAssertTrue(new.completes(Notice.Content(title: "T")))
+        XCTAssertFalse(new.completes(Notice.Content(title: "T", body: "A")), "the next of a burst")
+        XCTAssertFalse(new.completes(Notice.Content(title: "T", subtitle: "S", body: "B")))
+    }
+
+    func testLongTextIsCut() {
+        XCTAssertEqual(contents(window(banner([text(String(repeating: "x", count: 5000), "body")])))?.first?.body.count, 600)
+    }
+}
+
+private func notice(_ id: Int) -> Notice {
+    Notice(id: id, content: Notice.Content(title: "\(id)"))
+}
+
+final class NoticeQueueTests: XCTestCase {
+    func testOneAfterTheOtherAndShorterInABurst() {
+        var queue = NoticeQueue()
+        queue.add(notice(1))
+        XCTAssertEqual(queue.timeLeft, NoticeQueue.time)
+        for id in 2...3 { queue.add(notice(id)) }
+        var shown: [Int] = [], times: [TimeInterval] = []
+        while let current = queue.current {
+            shown.append(current.id)
+            times.append(queue.timeLeft)
+            queue.tick(queue.timeLeft, isHovered: false)
+        }
+        XCTAssertEqual(shown, [1, 2, 3])
+        XCTAssertEqual(times, [NoticeQueue.shortTime, NoticeQueue.shortTime, NoticeQueue.time])
+    }
+
+    func testTheTimeStandsStillUnderThePointer() {
+        var queue = NoticeQueue()
+        queue.add(notice(1))
+        queue.tick(4.9, isHovered: false)
+        queue.tick(60, isHovered: true)
+        XCTAssertEqual(queue.timeLeft, IslandMachine.closeDelay, "not gone at once after the pointer leaves")
+        queue.tick(0.5, isHovered: false)
+        XCTAssertNil(queue.current)
+    }
+
+    func testAnUpdateKeepsItsPlaceAndTime() {
+        var queue = NoticeQueue()
+        for id in 1...2 { queue.add(notice(id)) }
+        queue.tick(1, isHovered: false)
+        for id in 1...2 { queue.add(Notice(id: id, content: .init(title: "new"))) }
+        XCTAssertEqual(queue.current?.content.title, "new")
+        XCTAssertEqual(queue.waiting.map(\.content.title), ["new"])
+        XCTAssertEqual(queue.timeLeft, NoticeQueue.shortTime - 1)
+    }
+
+    func testTooManyDropsTheOldest() {
+        var queue = NoticeQueue()
+        for id in 0...7 { queue.add(notice(id)) }
+        XCTAssertEqual(queue.current?.id, 0)
+        XCTAssertEqual(queue.waiting.map(\.id), [3, 4, 5, 6, 7])
+    }
+}
+
+/// Stands in for Notification Center.
+private final class FakeBanners: BannerSource {
+    var onArrival: ((Notice) -> Void)?
+    // Without this the implicit main-actor deinit crashes in the Swift runtime back-deployed to macOS 14.
+    nonisolated deinit {}
+    var opened = 0
+    func start(_ onArrival: @escaping (Notice) -> Void) { self.onArrival = onArrival }
+    func stop() { onArrival = nil }
+    func open(_ id: Notice.ID, failed: @escaping () -> Void) { opened += 1 }
+}
+
+final class NoticesTests: XCTestCase {
+    private var defaults: UserDefaults!
+
+    override func setUp() {
+        defaults = UserDefaults(suiteName: "dynamacTests")
+        defaults.removePersistentDomain(forName: "dynamacTests")
+    }
+
+    func testOnByDefaultAsksOnceAndStartsWhenAllowed() {
+        let source = FakeBanners()
+        var allowed = false, asked: [Bool] = []
+        let notices = Notices(defaults: defaults, source: source) { asked.append($0); return allowed }
+        XCTAssertTrue(notices.isEnabled)
+        notices.start()
+        XCTAssertNil(source.onArrival, "nothing is touched without the permission")
+        notices.apply()
+        XCTAssertEqual(asked, [true, false])
+        allowed = true
+        notices.apply()
+        XCTAssertTrue(notices.isAllowed)
+        XCTAssertNotNil(source.onArrival)
+        notices.isEnabled = false
+        XCTAssertNil(source.onArrival)
+
+        let relaunched = Notices(defaults: defaults, source: source) { asked.append($0); return allowed }
+        XCTAssertFalse(relaunched.isEnabled)
+        relaunched.isEnabled = true
+        relaunched.start()
+        XCTAssertNotNil(source.onArrival)
+        allowed = false
+        var stopped = false
+        relaunched.onStop = { stopped = true }
+        relaunched.apply()
+        XCTAssertTrue(stopped)
+        XCTAssertNil(source.onArrival)
+        XCTAssertEqual(asked.filter { $0 }.count, 1)
+    }
+
+    private func makeIsland(resting: String = "dot", pointer: @escaping () -> CGPoint = { CGPoint(x: -9999, y: -9999) }) -> Island {
+        defaults.set(resting, forKey: "restingState")
+        return Island(modules: [Playing(defaults: defaults), Shelf()], defaults: defaults, pointer: pointer)
+    }
+
+    func testReturnsToTheRestingStateWithTheTopEdgeInPlace() async throws {
+        let island = makeIsland(resting: "pill"), before = island.panelFrame
+        island.show(notice(1))
+        XCTAssertEqual(island.notice?.id, 1)
+        XCTAssertEqual(island.panelFrame.maxY, before.maxY)
+        XCTAssertEqual(island.panelFrame.size, island.geometry.size(for: .pill, cardHeight: 0, hasNotice: true))
+        try await Task.sleep(for: .seconds(4))
+        XCTAssertNotNil(island.notice)
+        try await Task.sleep(for: .seconds(2.2))
+        XCTAssertEqual(island.state, .pill)
+        XCTAssertEqual(island.panelFrame, before)
+        XCTAssertNil(island.notice)
+    }
+
+    func testTheCardStaysAsItIsWhileANoticeComesAndGoes() async throws {
+        var pointer = CGPoint(x: -9999, y: -9999)
+        let island = makeIsland { pointer }
+        pointer = CGPoint(x: island.panelFrame.midX, y: island.panelFrame.midY)
+        island.openCard()
+        island.select(1)
+        try await Task.sleep(for: .seconds(0.6))
+        let card = island.panelFrame
+        island.show(notice(1))
+        XCTAssertEqual(island.state, .card)
+        XCTAssertEqual(island.selectedIndex, 1)
+        XCTAssertEqual(island.panelFrame.maxY, card.maxY)
+        XCTAssertEqual(island.panelFrame.height, card.height + NoticeView.height)
+        XCTAssertGreaterThanOrEqual(island.maxSize.height, island.panelFrame.height)
+
+        // The cross goes away under the pointer, and the Card stays.
+        pointer = CGPoint(x: card.midX, y: card.minY - 20)
+        island.dismissNotice()
+        try await Task.sleep(for: .seconds(1.2))
+        XCTAssertEqual(island.state, .card)
+        XCTAssertEqual(island.panelFrame, card)
+        pointer = CGPoint(x: -9999, y: -9999)
+        try await Task.sleep(for: .seconds(0.8))
+        XCTAssertEqual(island.state, .dot)
+    }
+
+    func testANoticeGoesOnWhenTheCardOpensAndCloses() async throws {
+        let island = makeIsland()
+        island.show(notice(1))
+        try await Task.sleep(for: .seconds(1))
+        let left = island.notices.timeLeft
+        XCTAssertLessThan(left, 4.5)
+        island.fileDragEntered()
+        XCTAssertEqual(island.state, .card)
+        XCTAssertEqual(island.notice?.id, 1)
+        XCTAssertEqual(island.panelFrame.height, island.geometry.topInset + island.cardHeight + NoticeView.height)
+        island.select(0)
+        XCTAssertEqual(island.notice?.id, 1)
+        try await Task.sleep(for: .seconds(1.2)) // The pointer is elsewhere, and a notice does not keep the Card open.
+        XCTAssertEqual(island.state, .dot)
+        XCTAssertEqual(island.notice?.id, 1)
+        XCTAssertLessThan(island.notices.timeLeft, left)
+        try await Task.sleep(for: .seconds(0.5))
+        XCTAssertEqual(island.panelFrame.size, island.geometry.size(for: .dot, cardHeight: 0, hasNotice: true))
+    }
+
+
+    func testClickingAndDismissing() {
+        let island = makeIsland()
+        var opened: [Int] = []
+        island.onOpenNotice = { opened.append($0.id) }
+        for id in 1...2 { island.show(notice(id)) }
+        island.openNotice()
+        XCTAssertEqual(island.notices.current?.id, 2)
+        island.dismissNotice()
+        XCTAssertEqual(opened, [1])
+        XCTAssertEqual(island.state, .dot)
+        island.show(notice(4))
+        island.removeAllNotices()
+        XCTAssertEqual(island.state, .dot)
+    }
+
+    func testAClickMeantForThePillDoesNotOpenWhatJustArrived() {
+        var pointer = CGPoint.zero
+        let island = makeIsland { pointer }
+        pointer = CGPoint(x: island.panelFrame.midX, y: island.panelFrame.midY)
+        island.show(notice(1))
+        island.openNotice()
+        XCTAssertEqual(island.notices.current?.id, 1)
+    }
+
+    func testTheSampleNeedsNoPermissionAndNeverPilesUp() {
+        let source = FakeBanners(), island = makeIsland()
+        let notices = Notices(defaults: defaults, source: source) { _ in false }
+        notices.onArrival = island.show
+        island.onOpenNotice = notices.open
+        notices.start()
+        for _ in 1...5 { notices.showSample() }
+        XCTAssertEqual(island.notices.current, .sample)
+        XCTAssertTrue(island.notices.waiting.isEmpty)
+        island.openNotice()
+        XCTAssertEqual(island.state, .dot)
+        XCTAssertEqual(source.opened, 0)
+
+        island.openCard()
+        for _ in 1...5 { notices.showSample() }
+        XCTAssertEqual(island.state, .card)
+        XCTAssertEqual(island.notice, .sample)
+        XCTAssertTrue(island.notices.waiting.isEmpty)
+        island.removeAllNotices()
+        notices.isEnabled = false
+        notices.showSample()
+        XCTAssertNil(island.notice)
+    }
+
+    func testSettingsAreCopiedFromTheSandboxOnce() throws {
+        let file = FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).plist")
+        defer { try? FileManager.default.removeItem(at: file) }
+        let old: NSDictionary = ["restingState": "pill", "showPlaying": false, "NSWindow Frame x": "1 2"]
+        try old.write(to: file)
+        defaults.set(true, forKey: "showPlaying")
+        SettingsMigration.run(from: file, to: defaults)
+        XCTAssertEqual(defaults.string(forKey: "restingState"), "pill")
+        XCTAssertTrue(defaults.bool(forKey: "showPlaying"), "a newer choice wins")
+        XCTAssertNil(defaults.object(forKey: "NSWindow Frame x"))
+        defaults.set("dot", forKey: "restingState")
+        SettingsMigration.run(from: file, to: defaults)
+        XCTAssertEqual(defaults.string(forKey: "restingState"), "dot")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: file.path))
     }
 }

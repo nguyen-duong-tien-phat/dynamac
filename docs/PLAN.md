@@ -2,13 +2,13 @@
 
 Dynamac is in progress and no build is released yet.
 
-**Goal:** a free, open-source (MIT) menu bar app for macOS 14+ (Apple Silicon and Intel, notch and no notch) that anyone can download as an unsigned `.dmg` from GitHub Releases or a portfolio button. Never on the App Store.
+**Goal:** a free, open-source (MIT) menu bar app for macOS 14+ (Apple Silicon and Intel, notch and no notch) that anyone can download as a `.dmg` without a paid Apple signature from GitHub Releases or a portfolio button. Never on the App Store.
 
 **How we work:** Claude implements, the user reviews and gives feedback. Work the milestones in order, no dates. A milestone is done only when its "Done when" is true. Publishing a release or pushing needs the user's OK.
 
 ## v1 scope
 
-In: Island (3 states), Playing (audio and video from any app), Shelf, Calendar, Clipboard, a small Settings window, release `.dmg`.
+In: Island (3 states), Playing (audio and video from any app), Shelf, Calendar, Clipboard, notifications, a small Settings window, release `.dmg`.
 Out until v1.1: Timer, System HUD, auto-update, other displays, Shelf persisted across restarts.
 
 ## The Island's three states
@@ -16,6 +16,8 @@ Out until v1.1: Timer, System HUD, auto-update, other displays, Shelf persisted 
 1. **Dot**: a small dark dot, with a moving waveform in it while something plays. The default resting state.
 2. **Pill**: appears on hover, wider, one line of context.
 3. **Card**: opens on click (or a file drag), bigger, full detail and controls for the active Module.
+
+A **Notice** (a macOS notification) takes the place of the Dot or Pill for a moment. While a Card is open it goes below it, and the Card stays as it is.
 
 Settings has one toggle: resting state is **Dot** or **Pill**. On a Mac without a notch the resting Island stays visible; on a notch Mac it blends into the notch. Main display only. Stays above full-screen apps.
 
@@ -54,26 +56,35 @@ Settings has one toggle: resting state is **Dot** or **Pill**. On a Mac without 
 - **Done when:** you can drag a file from Finder to the Shelf, switch apps, and drop it into another.
 
 ### M7. Settings and Sources
-- **Do:** Settings window from the menu bar icon: resting state (Dot/Pill), Sources ("Show what is playing" on or off), Keep clipboard history, Launch at login.
+- **Do:** Settings window from the menu bar icon: resting state (Dot/Pill), Sources ("Show what is playing" and "Show notifications in the Island", on or off), Keep clipboard history, Launch at login.
 - **Done when:** changing a setting takes effect immediately and survives a relaunch.
 
 ### M7b. Calendar and Clipboard
 - **Order:** Playing, Shelf, Calendar, Clipboard. Playing keeps the Pill and the Card's first tab unless it is turned off.
-- **Calendar:** a month grid, always 6 weeks, with today marked. Follows the user's region for the first weekday. No events, so no permission. With Playing off and the Shelf empty, the Pill shows today's date.
+- **Calendar:** a month grid with only the days of that month, and today marked. Follows the user's region for the first weekday. No events, so no permission. With Playing off and the Shelf empty, the Pill shows today's date.
 - **Clipboard:** the last 30 copied texts and images, 60 MB at most, in memory only. macOS has no notification for a copy, so the change count is polled twice a second. Skips concealed, transient and auto-generated content, and files. The Pill shows only a count.
 - **Lists:** no scroll bars. A moving double chevron shows while there is more below.
 - **Done when:** the month and today are right after midnight and after wake, and a copied text or image can be copied again with a click.
 
+### M7d. Notifications
+- **Do:** every notification shows in the Island and not as a macOS banner. On by default. About 5 seconds, 2.5 while others wait, and the time stands still under the pointer. A click opens it, a cross dismisses it. An open Card stays open and does not move: the Island grows down for the notice and shrinks back. In a burst they show one after the other, 5 waiting at most, and the rest is in Notification Center. Alerts, and anything with buttons, stay macOS notifications: they wait for an answer that the Island cannot give. While one is on the screen, banners show the macOS way too, because they share its window.
+- **Route:** the Accessibility API, watching Notification Center's process. A new banner's window is moved off the screen at once, then read, and goes straight back if it is not a readable banner. macOS puts every new window in its normal place, so nothing lasts. It is also moved back when the feature is turned off or Dynamac quits. One rule: a notification is never lost, so what cannot be read or moved stays a macOS banner. A Focus hides notifications here too. The text is never logged or saved.
+- **Test:** Settings has a button that shows a sample notification, for everyone. It needs no permission and sends nothing to macOS, so it does not prove that real ones work.
+- **Permission:** Accessibility, asked once. Without it macOS shows its banners as usual.
+- **No App Sandbox:** a sandboxed app cannot use the Accessibility API. Settings are copied once from the old container.
+- **Signature:** the permission is tied to it, so builds are signed with the self-signed "Dynamac Self-Signed" certificate when the keychain has it, else ad hoc.
+- **Done when:** a notification shows only in the Island, with no flash of the banner, and a click opens the right message.
+
 ### M7c. Look
-- **Do:** solid black Dot, Pill and Card with a thin edge. Icon-only tabs with a grey capsule that slides. No scroll bars: two moving chevrons show that a list goes on. (Black frosted glass was built and dropped.)
+- **Do:** solid black Dot, Pill and Card with a thin edge. Icon-only tabs in a dark violet column on the left; the active tab and the content are one black shape that slides to the next tab. The Card grows with the number of tabs, and the column never scrolls. No scroll bars: two moving chevrons show that a list goes on. (Black frosted glass was built and dropped.)
 - **Done when:** changing tabs is smooth, and white and coral text is easy to read.
 
 ### M8. Release
-- **Do:** archive a universal (arm64 + x86_64) build, make `Dynamac.dmg`, add the MIT `LICENSE`, publish a GitHub Release, document the first launch of an unsigned app (macOS 15+: System Settings > Privacy & Security > Open Anyway; macOS 14: right-click then Open), add a Download button to your portfolio.
+- **Do:** archive a universal (arm64 + x86_64) build, make `Dynamac.dmg`, add the MIT `LICENSE`, publish a GitHub Release, document the first launch of an app without a paid Apple signature (macOS 15+: System Settings > Privacy & Security > Open Anyway; macOS 14: right-click then Open), add a Download button to your portfolio.
 - **Done when:** someone else can download the `.dmg` and run it on their Mac.
 
 ## Later (v1.1+)
-Timer, System HUD (needs accessibility permission, may fight the OS), Shelf persistence, multiple displays, Sparkle auto-update, notarisation if you ever get a developer account.
+Timer, System HUD (may fight the OS), Shelf persistence, multiple displays, Sparkle auto-update, notarisation if you ever get a developer account.
 
 ## Decide when you reach it
 - Playing: what shows with no Source playing.
@@ -83,5 +94,7 @@ Timer, System HUD (needs accessibility permission, may fight the OS), Shelf pers
 ## Risks
 - Playing depends on the private MediaRemote framework and on the system perl being allowed to read it. A macOS update can break or remove either; then the Card says "Not available" and the Shelf keeps working. Tested on macOS 26.3 only.
 - Clipboard privacy (`NSPasteboard.accessBehavior`, macOS 15.4+): a future macOS may ask before an app reads the clipboard. On macOS 26.3 it is not enforced by default (every app reports "always allow"). Dynamac stops reading when macOS would ask each time or refuses, and points to System Settings. The alert itself is untested.
-- Unsigned app: macOS blocks the first launch and the user has to allow it by hand. The README says how.
+- Notifications depend on how macOS builds its banners, which Apple does not document. A macOS update can change it; then the normal banners show.
+- If Dynamac is killed, or loses the permission, while a banner is off the screen, that banner stays there until it leaves, about 5 seconds. It is still in Notification Center, and the next one shows normally.
+- No paid Apple signature: macOS blocks the first launch and the user has to allow it by hand. The README says how.
 - Full-screen and multi-display window behaviour has quirks. Test on every milestone from M1.

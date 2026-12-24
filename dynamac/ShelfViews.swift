@@ -4,7 +4,10 @@ struct ShelfCard: View {
     let shelf: Shelf
 
     var body: some View {
-        Group {
+        VStack(spacing: 8) {
+            CardHeading(title: shelf.title, canClear: !shelf.items.isEmpty,
+                        clearHint: "Removes every file from the Shelf. The files themselves are not deleted.",
+                        clear: shelf.clear)
             if shelf.isTargeted {
                 dropZone("Release to add", edge: .accent, fill: .accent.opacity(0.18))
             } else if shelf.items.isEmpty {
@@ -37,6 +40,7 @@ struct ShelfCard: View {
             RoundedRectangle(cornerRadius: 14)
                 .strokeBorder(edge, style: .init(lineWidth: 1.5, dash: [5, 4]))
         }
+        .padding(.leading, 6)
         .accessibilityElement(children: .combine)
     }
 }

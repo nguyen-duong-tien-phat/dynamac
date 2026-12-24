@@ -33,9 +33,6 @@ final class IslandPanel: NSPanel {
 
 /// Reports pointer movement and file drags to the Island.
 private final class IslandContainerView: NSView {
-    /// Larger than any Island. See resizeSubviews.
-    private static let canvas = CGSize(width: 600, height: 600)
-
     private let island: Island
     private let host: FirstMouseHostingView
 
@@ -61,8 +58,9 @@ private final class IslandContainerView: NSView {
     // The window changes size at once while SwiftUI animates, so a host that followed the window would move the
     // Island. Its host keeps one size, pinned to the window's top centre, and the window only crops it.
     override func resizeSubviews(withOldSize oldSize: NSSize) {
-        host.frame = CGRect(x: bounds.midX - Self.canvas.width / 2, y: bounds.maxY - Self.canvas.height,
-                            width: Self.canvas.width, height: Self.canvas.height)
+        let size = island.maxSize
+        host.frame = CGRect(x: bounds.midX - size.width / 2, y: bounds.maxY - size.height,
+                            width: size.width, height: size.height)
     }
 
     override func mouseEntered(with event: NSEvent) { island.pointerMoved() }

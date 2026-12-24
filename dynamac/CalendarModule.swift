@@ -1,17 +1,22 @@
 import SwiftUI
 
-/// The days a month view shows. Always 6 weeks, so the Card keeps its height from month to month.
+/// The days of one month, and where they go in a grid of weeks.
 struct MonthGrid {
     /// The first day of the month.
     let month: Date
     let days: [Date]
+    /// Empty places before the first day.
+    let leading: Int
+    var weeks: Int { (leading + days.count + 6) / 7 }
 
     /// The month `offset` months away from the one `date` is in.
     init(around date: Date, offset: Int = 0, calendar: Calendar) {
         let start = calendar.dateInterval(of: .month, for: date)!.start
         month = calendar.date(byAdding: .month, value: offset, to: start)!
-        let leading = (calendar.component(.weekday, from: month) - calendar.firstWeekday + 7) % 7
-        days = (0..<42).map { [month] in calendar.date(byAdding: .day, value: $0 - leading, to: month)! }
+        leading = (calendar.component(.weekday, from: month) - calendar.firstWeekday + 7) % 7
+        days = calendar.range(of: .day, in: .month, for: month)!.map { [month] in
+            calendar.date(byAdding: .day, value: $0 - 1, to: month)!
+        }
     }
 }
 
@@ -40,14 +45,14 @@ final class CalendarModule: Module {
 
     let title = "Calendar"
     let symbol = "calendar"
-    let cardHeight: CGFloat = 204
+    let cardHeight: CGFloat = 210
 
     /// There is always a date to show.
     var wantsPill: Bool { true }
     var pillText: String { today.formatted(.dateTime.weekday(.wide).day().month(.wide)) }
 
     var pill: AnyView {
-        AnyView(HStack(spacing: 10) {
+        AnyView(HStack(spacing: 8) {
             Image(systemName: symbol).foregroundStyle(.accent)
             Text(pillText).frame(maxWidth: .infinity, alignment: .leading)
         })

@@ -6,7 +6,7 @@ enum IslandState {
 
 /// Decides when the Island moves between Dot, Pill and Card. Holds no timers, so it can be tested.
 struct IslandMachine: Equatable {
-    static let closeDelay: TimeInterval = 0.4
+    nonisolated static let closeDelay: TimeInterval = 0.4
 
     private(set) var state: IslandState
     private(set) var resting: IslandState

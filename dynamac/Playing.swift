@@ -82,7 +82,7 @@ final class Playing: Module {
 
     let title = "Playing"
     let symbol = "waveform"
-    let cardHeight: CGFloat = 90
+    let cardHeight: CGFloat = 96
 
     /// Playing always comes before the other Modules, even with nothing playing, unless it is turned off.
     var wantsPill: Bool { status != .off }

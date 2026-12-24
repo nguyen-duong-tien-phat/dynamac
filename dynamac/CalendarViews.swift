@@ -12,7 +12,7 @@ struct CalendarCard: View {
             HStack(spacing: 4) {
                 Text(grid.month.formatted(.dateTime.month(.wide).year()))
                     .font(.system(size: 13, weight: .semibold))
-                    .padding(.leading, 8)
+                    .padding(.leading, 6)
                     .accessibilityAddTraits(.isHeader)
                 Spacer()
                 if offset != 0 {
@@ -24,7 +24,7 @@ struct CalendarCard: View {
             .frame(height: 26)
             .padding(.bottom, 4)
 
-            // One drawing: 49 separate texts take long enough to build to drop frames when the tab opens.
+            // One drawing: some 40 separate texts take long enough to build to drop frames when the tab opens.
             Canvas { context, size in
                 let column = size.width / 7
                 func center(_ index: Int, y: CGFloat) -> CGPoint {
@@ -35,18 +35,20 @@ struct CalendarCard: View {
                     context.draw(Text(name).font(.system(size: 10, weight: .medium)).foregroundStyle(.secondaryText),
                                  at: center(index, y: 8))
                 }
-                for (index, date) in grid.days.enumerated() {
-                    let point = center(index, y: 28 + CGFloat(index / 7) * 24)
+                // The weeks share the height, so the Card looks full whether the month needs 4, 5 or 6 of them.
+                let row = (size.height - 16) / CGFloat(grid.weeks)
+                for (index, date) in zip(grid.leading..., grid.days) {
+                    let point = center(index, y: 16 + (CGFloat(index / 7) + 0.5) * row)
                     if system.isDate(date, inSameDayAs: calendar.today) {
                         context.fill(Path(ellipseIn: CGRect(x: point.x - 11, y: point.y - 11, width: 22, height: 22)),
                                      with: .color(.accent))
                     }
-                    context.draw(day(date, in: grid, system), at: point)
+                    context.draw(day(date, system), at: point)
                 }
             }
             .frame(height: 160)
             .accessibilityChildren {
-                ForEach(grid.days.filter { isInMonth($0, grid, system) }, id: \.self) { date in
+                ForEach(grid.days, id: \.self) { date in
                     Text(date.formatted(date: .complete, time: .omitted)
                         + (system.isDate(date, inSameDayAs: calendar.today) ? ", today" : ""))
                 }
@@ -54,16 +56,11 @@ struct CalendarCard: View {
         }
     }
 
-    private func isInMonth(_ date: Date, _ grid: MonthGrid, _ system: Calendar) -> Bool {
-        system.isDate(date, equalTo: grid.month, toGranularity: .month)
-    }
-
-    private func day(_ date: Date, in grid: MonthGrid, _ system: Calendar) -> Text {
+    private func day(_ date: Date, _ system: Calendar) -> Text {
         let isToday = system.isDate(date, inSameDayAs: calendar.today)
-        let opacity = !isInMonth(date, grid, system) ? 0.4 : system.isDateInWeekend(date) ? 0.75 : 1
         return Text(verbatim: "\(system.component(.day, from: date))")
             .font(.system(size: 12, weight: isToday ? .bold : .medium).monospacedDigit())
-            .foregroundStyle(isToday ? .onAccent : .white.opacity(opacity))
+            .foregroundStyle(isToday ? .onAccent : .white.opacity(system.isDateInWeekend(date) ? 0.75 : 1))
     }
 
     private func monthButton(_ symbol: String, _ label: String, by months: Int) -> some View {

@@ -2,7 +2,10 @@ import ServiceManagement
 import SwiftUI
 
 final class SettingsWindow: NSWindow {
-    init(island: Island, playing: Playing, clipboard: Clipboard) {
+    private let notices: Notices
+
+    init(island: Island, playing: Playing, clipboard: Clipboard, notices: Notices) {
+        self.notices = notices
         super.init(contentRect: .zero, styleMask: [.titled, .closable, .miniaturizable, .fullSizeContentView],
                    backing: .buffered, defer: false)
         title = "Dynamac Settings"
@@ -14,16 +17,17 @@ final class SettingsWindow: NSWindow {
         // Follow the user to the Space they opened Settings from.
         collectionBehavior = .moveToActiveSpace
         let host = NSHostingView(rootView: SettingsView(island: island, playing: playing,
-                                                       clipboard: clipboard))
+                                                       clipboard: clipboard, notices: notices))
         // The view draws under the title bar itself.
         host.safeAreaRegions = []
         contentView = host
-        setContentSize(NSSize(width: 480, height: 320))
+        setContentSize(NSSize(width: 480, height: 350))
         center()
     }
 
     /// An agent app is never active by itself, so ordering front alone would leave the window behind others.
     func show() {
+        notices.apply()
         NSApp.activate(ignoringOtherApps: true)
         makeKeyAndOrderFront(nil)
         orderFrontRegardless()
@@ -38,6 +42,7 @@ private struct SettingsView: View {
     @Bindable var island: Island
     @Bindable var playing: Playing
     @Bindable var clipboard: Clipboard
+    @Bindable var notices: Notices
     @State private var tab = Tab.general
 
     var body: some View {
@@ -68,11 +73,28 @@ private struct SettingsView: View {
                     SettingsRow("Show what is playing") {
                         Toggle("Show what is playing", isOn: $playing.isEnabled)
                     }
-                    Text("Audio and video from any app, such as Safari, Chrome or Spotify.")
-                        .font(.system(size: 11))
-                        .foregroundStyle(.white.opacity(0.6))
+                    note("Audio and video from any app, such as Safari, Chrome or Spotify.")
+                        .padding(.bottom, 12)
+                    SettingsRow("Show notifications in the Island") {
+                        Toggle("Show notifications in the Island", isOn: $notices.isEnabled)
+                    }
+                    note("The Island takes the place of macOS banners. They still go to Notification Center.")
+                    if notices.isEnabled, !notices.isAllowed {
+                        note("Not working yet: macOS shows them until you allow Dynamac under Accessibility.")
+                        Button("Open Accessibility Settings", action: Notices.openSystemSettings)
+                            .buttonStyle(.plain)
+                            .font(.system(size: 12))
+                            .foregroundStyle(.accent)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.top, 8)
+                    }
+                    Button("Show a test notification", action: notices.showSample)
+                        .buttonStyle(CapsuleButtonStyle())
+                        .disabled(!notices.isEnabled)
+                        .opacity(notices.isEnabled ? 1 : 0.35)
+                        .accessibilityHint("Shows a sample in the Island")
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.top, 8)
+                        .padding(.top, 12)
                 }
                 Spacer()
             }
@@ -83,7 +105,7 @@ private struct SettingsView: View {
         }
         .overlay(alignment: .top) { Divider() }
         .padding(.top, 36)
-        .frame(width: 480, height: 320)
+        .frame(width: 480, height: 350)
         .background {
             ZStack {
                 BackdropBlur()
@@ -94,6 +116,15 @@ private struct SettingsView: View {
         }
         .font(.system(size: 13))
         .foregroundStyle(.white)
+    }
+
+    private func note(_ text: String) -> some View {
+        Text(text)
+            .font(.system(size: 11))
+            .foregroundStyle(.white.opacity(0.6))
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.top, 8)
     }
 
     private func tabButton(_ item: Tab) -> some View {

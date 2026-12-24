@@ -7,7 +7,7 @@ protocol Module: AnyObject {
     var symbol: String { get }
     /// True when the Module may take the Pill. The first Module that wants it gets it.
     var wantsPill: Bool { get }
-    /// Height of `card`, which sits under the switcher row.
+    /// Height of the Card that `card` needs, margins included. The Card is taller when the tabs need more.
     var cardHeight: CGFloat { get }
     /// The mark in the Dot.
     var dot: AnyView { get }
@@ -15,13 +15,10 @@ protocol Module: AnyObject {
     var pillText: String { get }
     var pill: AnyView { get }
     var card: AnyView { get }
-    /// Shown at the right end of the switcher row.
-    var cardAccessory: AnyView { get }
 }
 
 extension Module {
     var dot: AnyView { AnyView(DotMark()) }
-    var cardAccessory: AnyView { AnyView(EmptyView()) }
 }
 
 struct DotMark: View {

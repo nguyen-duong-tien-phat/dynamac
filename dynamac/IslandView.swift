@@ -1,22 +1,32 @@
 import SwiftUI
 
 struct IslandView: View {
-    static let switcherHeight: CGFloat = 46
+    /// Space above and below a Module's content in the Card.
+    static let cardMargin: CGFloat = 10
 
     let island: Island
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let geometry = island.geometry
-        let size = geometry.size(for: island.state, cardHeight: island.cardHeight)
+        let notice = island.notice
+        let size = geometry.size(for: island.state, cardHeight: island.cardHeight, hasNotice: notice != nil)
 
         ZStack(alignment: .top) {
             switch island.state {
-            case .dot: dot
-            case .pill: pill
+            case .dot: if notice == nil { dot }
+            case .pill: if notice == nil { pill }
             case .card:
-                card
-                    .frame(width: size.width, height: size.height, alignment: .top)
+                let card = geometry.size(for: .card, cardHeight: island.cardHeight)
+                self.card
+                    .frame(width: card.width, height: card.height, alignment: .top)
+                    .transition(reduceMotion ? .identity : .opacity)
+            }
+            if let notice {
+                // One view in both places, so it goes on when the Card opens or closes.
+                noticeRow(notice)
+                    .geometryGroup()
+                    .padding(.top, geometry.topInset + (island.state == .card ? island.cardHeight : 0))
                     .transition(reduceMotion ? .identity : .opacity)
             }
         }
@@ -35,12 +45,13 @@ struct IslandView: View {
         .environment(\.colorScheme, .dark)
     }
 
-    private var isNotchDot: Bool { island.state == .dot && island.geometry.notch != nil }
+    private var isNotchDot: Bool { island.state == .dot && island.notice == nil && island.geometry.notch != nil }
 
     private var radius: CGFloat {
-        switch island.state {
+        if island.notice != nil, island.state != .card { return 20 }
+        return switch island.state {
         case .dot: island.geometry.notch == nil ? island.geometry.dotHeight / 2 : 16
-        case .pill: IslandGeometry.pillRowHeight / 2
+        case .pill: island.geometry.pillRowHeight / 2
         case .card: 22
         }
     }
@@ -60,10 +71,10 @@ struct IslandView: View {
     private var pill: some View {
         openButton {
             island.modules[island.pillIndex].pill
-                .font(.system(size: 12, weight: .semibold))
+                .font(.system(size: 11, weight: .semibold))
                 .lineLimit(1)
-                .padding(.horizontal, 16)
-                .frame(height: IslandGeometry.pillRowHeight)
+                .padding(.horizontal, 10)
+                .frame(height: island.geometry.pillRowHeight)
                 .padding(.top, island.geometry.topInset)
         }
     }
@@ -79,19 +90,32 @@ struct IslandView: View {
         .accessibilityHint("Opens the Card")
     }
 
-    private var card: some View {
-        VStack(spacing: 8) {
-            HStack {
-                TabBar(modules: island.modules, selection: island.selectedIndex, select: island.select)
-                Spacer()
-                island.selected.cardAccessory
-            }
-            .frame(height: TabBar.height)
-
-            ModuleCards(modules: island.modules, selection: island.selectedIndex)
+    private func noticeRow(_ notice: Notice) -> some View {
+        ZStack {
+            NoticeView(content: notice.content, open: island.openNotice, dismiss: island.dismissNotice)
+                .id(notice.id)
+                .transition(reduceMotion ? .identity : .opacity)
         }
-        .padding(.init(top: 10, leading: 14, bottom: 14, trailing: 14))
+        .frame(height: NoticeView.height)
+        .background(.black)
+        .background(alignment: .top) { RailEnd().fill(.black).allowsHitTesting(false) }
+    }
+
+    private var card: some View {
+        HStack(alignment: .top, spacing: 6) {
+            TabBar(modules: island.modules, selection: island.selectedIndex, select: island.select)
+            ModuleCards(island: island)
+                .padding(.vertical, Self.cardMargin)
+                .padding(.trailing, 14)
+        }
         .padding(.top, island.geometry.topInset)
+        .background {
+            CardBlock(selection: CGFloat(island.selectedIndex), topInset: island.geometry.topInset)
+                .fill(.black)
+                .background(alignment: .leading) {
+                    Color.rail.frame(width: TabBar.width + CardBlock.cornerRadius)
+                }
+        }
         .accessibilityElement(children: .contain)
         .accessibilityAction(.escape, island.close)
     }
@@ -100,30 +124,33 @@ struct IslandView: View {
 /// The selected Module's content. The others are built once the Card has opened and nothing moves, and then stay
 /// hidden: building one at the moment of a tab change dropped frames.
 private struct ModuleCards: View {
-    let modules: [any Module]
-    let selection: Int
+    let island: Island
     @State private var built: Set<Int> = []
 
     var body: some View {
         ZStack(alignment: .top) {
-            ForEach(modules.indices, id: \.self) { index in
-                let isSelected = index == selection
+            ForEach(island.modules.indices, id: \.self) { index in
+                let isSelected = index == island.selectedIndex
                 if isSelected || built.contains(index) {
-                    modules[index].card
-                        .frame(height: modules[index].cardHeight - 14, alignment: .top)
+                    island.modules[index].card
+                        .frame(height: contentHeight(island.modules[index]), alignment: .top)
                         .opacity(isSelected ? 1 : 0)
                         .allowsHitTesting(isSelected)
                         .accessibilityHidden(!isSelected)
                 }
             }
         }
-        .frame(height: modules[selection].cardHeight - 14, alignment: .top)
+        .frame(height: contentHeight(island.selected), alignment: .top)
         .task {
-            for index in modules.indices {
+            for index in island.modules.indices {
                 try? await Task.sleep(for: .seconds(index == 0 ? Island.animationDuration + 0.05 : 0.05))
                 guard !Task.isCancelled else { return }
                 built.insert(index)
             }
         }
+    }
+
+    private func contentHeight(_ module: any Module) -> CGFloat {
+        island.cardHeight(of: module) - 2 * IslandView.cardMargin
     }
 }

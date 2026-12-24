@@ -28,22 +28,42 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private(set) var settingsWindow: SettingsWindow?
     private var island: Island?
     private var playing: Playing?
+    private var notices: Notices?
+    private var quitSignal: (any DispatchSourceSignal)?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         // The unit tests run inside the app and must not read what is playing or the clipboard.
         guard NSClassFromString("XCTestCase") == nil else { return }
 
+        SettingsMigration.run()
         let playing = Playing()
         self.playing = playing
         let clipboard = Clipboard()
         let island = Island(modules: [playing, Shelf(), CalendarModule(), clipboard])
         self.island = island
-        settingsWindow = SettingsWindow(island: island, playing: playing, clipboard: clipboard)
+        let notices = Notices()
+        self.notices = notices
+        notices.onArrival = { [weak island] in island?.show($0) }
+        notices.onStop = { [weak island] in island?.removeAllNotices() }
+        island.onOpenNotice = { [weak notices] in notices?.open($0) }
+        settingsWindow = SettingsWindow(island: island, playing: playing, clipboard: clipboard, notices: notices)
         playing.start()
         clipboard.start()
+        notices.start()
+        quitOnSignal()
     }
 
     func applicationWillTerminate(_ notification: Notification) {
         playing?.stop()
+        notices?.stop()
+    }
+
+    /// `kill` would otherwise end the app at once, with macOS's banners still off the screen.
+    private func quitOnSignal() {
+        signal(SIGTERM, SIG_IGN)
+        let source = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .main)
+        source.setEventHandler { NSApplication.shared.terminate(nil) }
+        source.resume()
+        quitSignal = source
     }
 }

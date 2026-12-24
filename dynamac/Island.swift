@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Owns the panel, the three states and the active Module.
+/// Owns the panel, its state, the active Module and the notification that shows.
 @Observable
 final class Island {
     static let animationDuration: TimeInterval = 0.35
@@ -10,9 +10,16 @@ final class Island {
     private(set) var selectedIndex = 0
     private(set) var machine: IslandMachine
     private(set) var geometry: IslandGeometry
+    private(set) var notice: Notice?
+    /// `notice` follows it. The Island does not redraw while the time runs.
+    @ObservationIgnored private(set) var notices = NoticeQueue()
+    @ObservationIgnored var onOpenNotice: (Notice) -> Void = { _ in }
+    /// A click before this was meant for what the notification covered.
+    @ObservationIgnored private var noticeTakesClicksAt: TimeInterval = 0
 
     @ObservationIgnored private var panel: IslandPanel!
     @ObservationIgnored private var pollTimer: Timer?
+    @ObservationIgnored private var polledAt: TimeInterval = 0
     @ObservationIgnored private var shrinkTask: Task<Void, Never>?
     @ObservationIgnored private let pointer: () -> CGPoint
     @ObservationIgnored private let defaults: UserDefaults
@@ -23,7 +30,16 @@ final class Island {
     /// The Module in the Pill, which a click also opens: the first that wants it, or the first Module.
     var pillIndex: Int { modules.firstIndex { $0.wantsPill } ?? 0 }
 
-    var cardHeight: CGFloat { IslandView.switcherHeight + selected.cardHeight }
+    var cardHeight: CGFloat { cardHeight(of: selected) }
+
+    func cardHeight(of module: any Module) -> CGFloat {
+        max(module.cardHeight, TabBar.height(tabs: modules.count))
+    }
+
+    /// The size that no state goes beyond.
+    var maxSize: CGSize {
+        geometry.size(for: .card, cardHeight: modules.map(cardHeight(of:)).max() ?? 0, hasNotice: true)
+    }
 
     var restsAsPill: Bool {
         get { machine.resting == .pill }
@@ -57,12 +73,16 @@ final class Island {
     nonisolated deinit {}
 
     var panelFrame: CGRect { panel.frame }
-    private var targetFrame: CGRect { geometry.frame(for: state, cardHeight: cardHeight) }
+    private var targetFrame: CGRect {
+        geometry.frame(for: state, cardHeight: cardHeight, hasNotice: notice != nil)
+    }
 
     // MARK: Events
 
     func pointerMoved() {
-        if pointerInside { update { machine.hover() } }
+        // The Dot is not there to hover while a notice takes its place.
+        guard notice == nil || state == .card else { return }
+        if isPointerInside() { update { machine.hover() } }
     }
 
     func openCard() {
@@ -111,24 +131,77 @@ final class Island {
         panel.orderFrontRegardless()
     }
 
+    // MARK: Notifications
+
+    /// Takes the place of the Dot or Pill, or goes below the Card, which stays as it is.
+    func show(_ notice: Notice) {
+        update { notices.add(notice) }
+    }
+
+    func removeAllNotices() {
+        update { notices = NoticeQueue() }
+    }
+
+    func openNotice() {
+        guard let notice, now >= noticeTakesClicksAt else { return }
+        dismissNotice()
+        onOpenNotice(notice)
+    }
+
+    func dismissNotice() {
+        guard now >= noticeTakesClicksAt else { return }
+        update { notices.next() }
+    }
+
+    private func noticeStarted() {
+        guard let notice else { return }
+        noticeTakesClicksAt = isPointerOverNotice ? now + 0.5 : now
+        guard NSWorkspace.shared.isVoiceOverEnabled else { return }
+        NSAccessibility.post(element: panel!, notification: .announcementRequested, userInfo: [
+            .announcement: notice.content.spoken, .priority: NSAccessibilityPriorityLevel.medium.rawValue,
+        ])
+    }
+
+    private var isPointerOverNotice: Bool {
+        guard notice != nil else { return false }
+        var frame = targetFrame
+        if state == .card { frame.size.height = NoticeView.height }
+        return frame.insetBy(dx: -1, dy: -1).contains(pointer())
+    }
+
+    private var now: TimeInterval { ProcessInfo.processInfo.systemUptime }
+
     // MARK: Window
 
-    private var pointerInside: Bool {
+    /// Where the pointer was left when the notice under it went away. The Card would close from under the user.
+    @ObservationIgnored private var leftBehind: CGRect?
+
+    private func isPointerInside() -> Bool {
+        let pointer = pointer()
         // CGRect.contains leaves out the top edge, which is where the pointer stops on a notch screen.
-        targetFrame.insetBy(dx: -1, dy: -1).contains(pointer())
+        if targetFrame.insetBy(dx: -1, dy: -1).contains(pointer) {
+            leftBehind = nil
+            return true
+        }
+        if state == .card, leftBehind?.contains(pointer) == true { return true }
+        leftBehind = nil
+        return false
     }
 
     /// The panel is only ever as big as the Island, so it cannot take clicks meant for other apps.
     /// It grows before the animation starts and shrinks after it ends.
     private func update(_ change: () -> Void) {
-        let old = targetFrame
+        let old = targetFrame, oldNotice = notice
         let animation: Animation? = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
             ? nil : .spring(duration: Self.animationDuration, bounce: 0)
 
         withAnimation(animation) {
             change()
+            if notice != notices.current { notice = notices.current }
         }
         updatePolling()
+        if notice?.id != oldNotice?.id { noticeStarted() }
+        if state == .card, oldNotice != nil, notice == nil { leftBehind = old }
         guard targetFrame != old else { return }
 
         panel.setFrame(panel.frame.union(targetFrame), display: true)
@@ -143,7 +216,7 @@ final class Island {
 
     // Mouse-exited events can be missed when a window resizes, so while open the pointer is polled instead.
     private func updatePolling() {
-        if state == machine.resting {
+        if state == machine.resting, notice == nil {
             pollTimer?.invalidate()
             pollTimer = nil
         } else if pollTimer == nil {
@@ -152,6 +225,7 @@ final class Island {
             }
             RunLoop.main.add(timer, forMode: .common)
             pollTimer = timer
+            polledAt = now
         }
     }
 
@@ -159,8 +233,10 @@ final class Island {
         // VoiceOver opens the Card without moving the pointer; it closes with the escape gesture.
         let held = panel.isPressed || NSWorkspace.shared.isVoiceOverEnabled
         var next = machine
-        next.tick(pointerInside: pointerInside, held: held, now: ProcessInfo.processInfo.systemUptime)
-        guard next != machine else { return }
+        next.tick(pointerInside: isPointerInside(), held: held, now: now)
+        notices.tick(now - polledAt, isHovered: isPointerOverNotice)
+        polledAt = now
+        guard next != machine || notices.current != notice else { return }
         update { machine = next }
     }
 }

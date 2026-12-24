@@ -139,25 +139,21 @@ final class Clipboard: Module {
     // MARK: Module
 
     let title = "Clipboard"
-    let symbol = "list.clipboard.fill"
-    let cardHeight: CGFloat = 164
+    let symbol = "square.on.square"
+    let cardHeight: CGFloat = 210
 
     var wantsPill: Bool { !clips.isEmpty }
     /// Never the content, because the Pill can stay on screen.
     var pillText: String { clips.count == 1 ? "1 copied item" : "\(clips.count) copied items" }
 
     var pill: AnyView {
-        AnyView(HStack(spacing: 10) {
+        AnyView(HStack(spacing: 8) {
             Image(systemName: symbol).foregroundStyle(.accent)
             Text(pillText).frame(maxWidth: .infinity, alignment: .leading)
         })
     }
 
     var card: AnyView { AnyView(ClipboardCard(clipboard: self)) }
-    var cardAccessory: AnyView {
-        clips.isEmpty ? AnyView(EmptyView()) : AnyView(
-            ClearAllButton(hint: "Removes everything from the clipboard history", action: clear))
-    }
 }
 
 /// Does all pasteboard work off the main thread: a read waits for the app that copied, or for an alert from macOS.

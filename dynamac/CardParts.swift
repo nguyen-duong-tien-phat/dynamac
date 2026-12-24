@@ -34,14 +34,27 @@ struct RemoveButton: View {
     }
 }
 
-struct ClearAllButton: View {
-    let hint: String
-    let action: () -> Void
+/// The top line of a Card with a list.
+struct CardHeading: View {
+    let title: String
+    let canClear: Bool
+    let clearHint: String
+    let clear: () -> Void
 
     var body: some View {
-        Button("Clear all", action: action)
-            .buttonStyle(CapsuleButtonStyle())
-            .accessibilityHint(hint)
+        HStack {
+            Text(title)
+                .font(.system(size: 13, weight: .semibold))
+                .accessibilityAddTraits(.isHeader)
+            Spacer()
+            if canClear {
+                Button("Clear all", action: clear)
+                    .buttonStyle(CapsuleButtonStyle())
+                    .accessibilityHint(clearHint)
+            }
+        }
+        .padding(.leading, 6)
+        .frame(height: 28)
     }
 }
 
@@ -69,6 +82,7 @@ struct CardMessage<Action: View>: View {
                 .padding(.top, 8)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding(.leading, 6)
     }
 }
 
@@ -169,6 +183,8 @@ private struct MoreBelow: NSViewRepresentable {
 
 extension ShapeStyle where Self == Color {
     static var secondaryText: Color { .white.opacity(0.85) }
+    /// Behind the tabs of the Card.
+    static var rail: Color { Color(red: 21 / 255, green: 16 / 255, blue: 43 / 255) }
     /// For text on coral.
     static var onAccent: Color { Color(red: 0.1, green: 0.06, blue: 0.03) }
 }

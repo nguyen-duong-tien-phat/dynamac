@@ -4,8 +4,8 @@ struct PlayingPill: View {
     let playing: Playing
 
     var body: some View {
-        HStack(spacing: 10) {
-            Artwork(image: playing.artwork, size: 20, cornerRadius: 5)
+        HStack(spacing: 8) {
+            Artwork(image: playing.artwork, size: 16, cornerRadius: 4)
             Text(playing.pillText)
                 .frame(maxWidth: .infinity, alignment: .leading)
             if playing.isActive { Waveform() }
@@ -30,6 +30,7 @@ struct PlayingCard: View {
                     trackRow(playback)
                     Scrubber(playback: playback, seek: playing.seek)
                 }
+                .padding(.leading, 6)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

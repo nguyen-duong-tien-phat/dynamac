@@ -20,6 +20,14 @@ _Avoid_: Peek, bar
 The Island's largest state, opened by click or file drag, showing full detail for the active Module.
 _Avoid_: Expanded, panel, window
 
+**Notice**:
+A macOS notification shown in the Island for a moment, in place of the Dot or Pill, or below an open Card.
+_Avoid_: Toast, popup
+
+**Banner**:
+The window macOS itself shows for a notification. A notification shows as a Notice or as a Banner, never as both.
+_Avoid_: Notice
+
 **Module**:
 One self-contained capability shown in the Island, such as Playing, Shelf, Calendar or Clipboard.
 _Avoid_: Feature, plugin, tab

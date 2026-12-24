@@ -66,8 +66,8 @@ final class Shelf: FileReceiver {
     // MARK: Module
 
     let title = "Shelf"
-    let symbol = "tray.full.fill"
-    let cardHeight: CGFloat = 164
+    let symbol = "archivebox"
+    let cardHeight: CGFloat = 210
 
     var wantsPill: Bool { !items.isEmpty }
     var pillText: String {
@@ -75,16 +75,11 @@ final class Shelf: FileReceiver {
     }
 
     var pill: AnyView {
-        AnyView(HStack(spacing: 10) {
+        AnyView(HStack(spacing: 8) {
             Image(systemName: symbol).foregroundStyle(.accent)
             Text(pillText).truncationMode(.middle).frame(maxWidth: .infinity, alignment: .leading)
         })
     }
 
     var card: AnyView { AnyView(ShelfCard(shelf: self)) }
-    var cardAccessory: AnyView {
-        items.isEmpty ? AnyView(EmptyView()) : AnyView(
-            ClearAllButton(hint: "Removes every file from the Shelf. The files themselves are not deleted.",
-                           action: clear))
-    }
 }

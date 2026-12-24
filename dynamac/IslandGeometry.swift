@@ -14,22 +14,27 @@ struct IslandGeometry: Equatable {
     /// Height hidden behind the notch. Pill and Card content starts below it.
     var topInset: CGFloat { notch?.height ?? 0 }
 
-    /// Height of the row the Pill's content sits in.
-    static let pillRowHeight: CGFloat = 36
-
     var dotHeight: CGFloat { notch?.height ?? menuBarHeight - 2 * Self.menuBarGap }
 
-    func size(for state: IslandState, cardHeight: CGFloat) -> CGSize {
+    /// Height of the row the Pill's content sits in: inside the menu bar, or just below the notch that would hide it.
+    var pillRowHeight: CGFloat { notch == nil ? dotHeight : 28 }
+
+    /// A notice takes the place of the Dot or Pill, and goes below the Card. It has the width of the Card in both
+    /// places, or its text would wrap differently while it moves.
+    func size(for state: IslandState, cardHeight: CGFloat, hasNotice: Bool = false) -> CGSize {
         let dotWidth = notch.map { $0.width + 2 * Self.notchMargin } ?? 56
+        if hasNotice, state != .card {
+            return CGSize(width: max(Self.cardWidth, dotWidth), height: topInset + NoticeView.height)
+        }
         switch state {
         case .dot: return CGSize(width: dotWidth, height: dotHeight)
-        case .pill: return CGSize(width: max(300, dotWidth), height: topInset + Self.pillRowHeight)
-        case .card: return CGSize(width: max(Self.cardWidth, dotWidth), height: topInset + cardHeight)
+        case .pill: return CGSize(width: max(300, dotWidth), height: topInset + pillRowHeight)
+        case .card: return CGSize(width: max(Self.cardWidth, dotWidth), height: topInset + cardHeight + (hasNotice ? NoticeView.height : 0))
         }
     }
 
-    func frame(for state: IslandState, cardHeight: CGFloat) -> CGRect {
-        let size = size(for: state, cardHeight: cardHeight)
+    func frame(for state: IslandState, cardHeight: CGFloat, hasNotice: Bool = false) -> CGRect {
+        let size = size(for: state, cardHeight: cardHeight, hasNotice: hasNotice)
         let top = notch == nil ? screenFrame.maxY - Self.menuBarGap : screenFrame.maxY
         return CGRect(x: screenFrame.midX - size.width / 2, y: top - size.height,
                       width: size.width, height: size.height)

@@ -4,7 +4,7 @@
 
 **A free Dynamic Island for your Mac.**
 
-Your music, files, calendar and clipboard, one hover away at the top of your screen.
+Your music, notifications, files, calendar and clipboard, one hover away at the top of your screen.
 
 ![Free](https://img.shields.io/badge/price-free-FF8A5B)
 ![macOS 14+](https://img.shields.io/badge/macOS-14%2B-black?logo=apple)
@@ -26,6 +26,7 @@ It is made for Macs with a notch and Macs without one: with no notch, it sits in
 ## What you can do with it
 
 - 🎵 **Control what is playing.** Songs and videos from Safari, Chrome, Spotify, Music or another app: see the title and artwork, pause, skip and seek.
+- 🔔 **See your notifications.** They show in Dynamac instead of as macOS banners, for about 5 seconds. Click one to open it. They stay in Notification Center as always. Notifications that wait for an answer, such as alerts with buttons, still show the macOS way.
 - 📂 **Carry files between apps.** Drop files on the Shelf, switch apps, drag them out again. The originals stay where they are.
 - 📅 **Check the date.** A month at a glance, with today marked.
 - 📋 **Find what you copied.** Your last 30 texts and images. Click one to copy it again.
@@ -33,8 +34,8 @@ It is made for Macs with a notch and Macs without one: with no notch, it sits in
 ## Free, and private
 
 - **Free for everyone.** No ads, no account, no paid version. The code is open under the MIT licence.
-- **Nothing leaves your Mac.** Dynamac has no access to the internet.
-- **Nothing is kept.** The Shelf and the clipboard history are gone when you quit. Anything your password manager marks as secret is skipped. A password copied from somewhere else can still appear in the history, and you can turn the history off in Settings.
+- **Nothing leaves your Mac.** Dynamac never connects to the internet.
+- **Nothing is kept.** The Shelf and the clipboard history are gone when you quit, and a notification is forgotten once it has been shown. Anything your password manager marks as secret is skipped. A password copied from somewhere else can still appear in the history, and you can turn the history off in Settings.
 
 ## Install
 
@@ -45,6 +46,8 @@ There is nothing to download yet. When the first version is out:
 3. macOS blocks it the first time, because the app is not signed with a paid Apple developer account:
    - **macOS 15 and later:** close the warning with **Done**, go to **System Settings > Privacy & Security**, scroll down and click **Open Anyway**.
    - **macOS 14:** right-click the app, choose **Open**, then **Open** again.
+
+4. Dynamac asks for **Accessibility**, once. It needs this only for notifications: to read the banner that macOS shows, move it out of sight, and open it when you click. macOS has no smaller permission for that, so know that Accessibility would let an app read and control other apps too. Dynamac uses it for Notification Center only. Say no, and everything else works while macOS shows its own banners. You can change your mind in **System Settings > Privacy & Security > Accessibility**, or turn notifications off in Dynamac's **Settings**.
 
 To open it every time you start your Mac, turn on *Launch at login* in **Settings**, from the menu bar icon.
 
@@ -62,13 +65,14 @@ Found a problem or have an idea? [Open an issue](../../issues).
 <br>
 
 - Native **Swift + SwiftUI**, no third-party dependencies, with a borderless `NSPanel` pinned to the top-centre of the main display.
-- Playing through macOS's own now-playing data, so no permission is needed. This is a **private framework** (MediaRemote) that only answers Apple-signed processes, so a small helper library runs inside the system's `perl`. A macOS update can break it; the rest of the app would keep working. It reads titles and artwork, never web addresses.
+- Playing through macOS's own now-playing data, so it needs no permission. This is a **private framework** (MediaRemote) that only answers Apple-signed processes, so a small helper library runs inside the system's `perl`. A macOS update can break it; the rest of the app would keep working. It reads titles and artwork, never web addresses.
+- Notifications through the **Accessibility API**: an observer on Notification Center's process reads a new banner and moves its window off the screen. It is event driven, and the text stays in memory. A banner it cannot read or move, alerts, anything with buttons and widgets stay where macOS puts them. macOS does not document how its banners are built, so an update can break this; you then see the normal banners.
 - Shelf through AppKit drag and drop on the panel.
 - Solid black, with moving parts drawn by Core Animation, so the app stays idle.
 - Clipboard history checks twice a second whether something new was copied, and reads it only then. It is never written to disk, and it skips what password managers mark as [concealed, transient or auto-generated](https://nspasteboard.org), files, texts over 1 MB and images over 20 MB. Text comes back without its formatting. macOS can ask before an app reads the clipboard; if it blocks Dynamac, the Clipboard tab says so and opens the right System Settings page. Turn the history off in **Settings**.
-- Menu bar only (`LSUIElement`) and sandboxed, with access limited to files you drop on it.
+- Menu bar only (`LSUIElement`), with the hardened runtime. **Not sandboxed**: a sandboxed app cannot use the Accessibility API.
 
-Build it yourself with Xcode: open `dynamac.xcodeproj` and run, or run `scripts/make-dmg.sh` to make `build/Dynamac.dmg`.
+Build it yourself with Xcode: open `dynamac.xcodeproj` and run, or run `scripts/make-dmg.sh` to make `build/Dynamac.dmg`. macOS ties the Accessibility permission to the app's signature. The script signs with a code signing certificate named `Dynamac Self-Signed` if your keychain has one, so the permission survives a rebuild. Without it the app is signed ad hoc, and every new build has to be allowed again.
 
 See [docs/PLAN.md](docs/PLAN.md) for the scope and build plan.
 

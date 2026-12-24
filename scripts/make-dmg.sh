@@ -35,4 +35,6 @@ lipo "$staging/Dynamac.app/Contents/MacOS/Dynamac" -verify_arch arm64 x86_64
 lipo "$staging/Dynamac.app/Contents/Frameworks/libPlayingHelper.dylib" -verify_arch arm64e x86_64
 
 hdiutil create -quiet -volname Dynamac -srcfolder "$staging" -format UDZO build/Dynamac.dmg
+# Spotlight would offer this copy next to the installed app.
+rm -rf "$staging"
 echo "Made build/Dynamac.dmg"

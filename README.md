@@ -9,13 +9,15 @@ Your music, notifications, files, calendar and clipboard, one hover away at the 
 ![Free](https://img.shields.io/badge/price-free-FF8A5B)
 ![macOS 14+](https://img.shields.io/badge/macOS-14%2B-black?logo=apple)
 ![License: MIT](https://img.shields.io/badge/license-MIT-blue)
-![Status](https://img.shields.io/badge/status-in%20progress-orange)
+![Version 1.0](https://img.shields.io/badge/version-1.0-8A5BFF)
+
+### [Download Dynamac.dmg](https://github.com/nguyen-duong-tien-phat/dynamac/releases/latest/download/Dynamac.dmg)
 
 <img src="docs/screenshot.png" alt="The four tabs of Dynamac: Playing, Shelf, Calendar and Clipboard" width="820">
 
 </div>
 
-> **Dynamac is in progress and no build is released yet.** Want to know when it is ready? Watch this repository for releases.
+> macOS blocks Dynamac the first time you open it. [Install](#install) shows how to allow it.
 
 ## What is it?
 
@@ -39,21 +41,21 @@ It is made for Macs with a notch and Macs without one: with no notch, it sits in
 
 ## Install
 
-There is nothing to download yet. When the first version is out:
-
-1. Download `Dynamac.dmg` from [Releases](../../releases).
+1. Download [`Dynamac.dmg`](https://github.com/nguyen-duong-tien-phat/dynamac/releases/latest/download/Dynamac.dmg). Older versions and notes are under [Releases](../../releases).
 2. Drag **Dynamac** into **Applications** and open it.
 3. macOS blocks it the first time, because the app is not signed with a paid Apple developer account:
-   - **macOS 15 and later:** close the warning with **Done**, go to **System Settings > Privacy & Security**, scroll down and click **Open Anyway**.
+   - **macOS 15 and later:** close the warning with **Done**, go to **System Settings > Privacy & Security**, scroll down and click **Open Anyway** next to Dynamac.
    - **macOS 14:** right-click the app, choose **Open**, then **Open** again.
 
 4. Dynamac asks for **Accessibility**, once. It needs this only for notifications: to read the banner that macOS shows, move it out of sight, and open it when you click. macOS has no smaller permission for that, so know that Accessibility would let an app read and control other apps too. Dynamac uses it for Notification Center only. Say no, and everything else works while macOS shows its own banners. You can change your mind in **System Settings > Privacy & Security > Accessibility**, or turn notifications off in Dynamac's **Settings**.
+
+Dynamac 1.0 has been tried on macOS 26 with Apple silicon only. It is built for macOS 14 and later, and for Intel Macs too, but nobody has tested it there yet. It does not update itself: watch this repository for new releases.
 
 To open it every time you start your Mac, turn on *Launch at login* in **Settings**, from the menu bar icon.
 
 ## Coming next
 
-First the release of version 1, then a Timer and a display for volume and brightness.
+A Timer and a display for volume and brightness.
 
 Found a problem or have an idea? [Open an issue](../../issues).
 

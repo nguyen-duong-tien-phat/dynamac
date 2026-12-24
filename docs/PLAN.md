@@ -1,6 +1,6 @@
 # Dynamac plan
 
-Dynamac is in progress and no build is released yet.
+Version 1.0 is released on GitHub (2026-12-24).
 
 **Goal:** a free, open-source (MIT) menu bar app for macOS 14+ (Apple Silicon and Intel, notch and no notch) that anyone can download as a `.dmg` without a paid Apple signature from GitHub Releases or a portfolio button. Never on the App Store.
 
@@ -9,7 +9,7 @@ Dynamac is in progress and no build is released yet.
 ## v1 scope
 
 In: Island (3 states), Playing (audio and video from any app), Shelf, Calendar, Clipboard, notifications, a small Settings window, release `.dmg`.
-Out until v1.1: Timer, System HUD, auto-update, other displays, Shelf persisted across restarts.
+Out until v1.1: Timer, System HUD, auto-update, Shelf persisted across restarts.
 
 ## The Island's three states
 

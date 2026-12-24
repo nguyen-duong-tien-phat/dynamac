@@ -64,7 +64,7 @@ Found a problem or have an idea? [Open an issue](../../issues).
 - Native **Swift + SwiftUI**, no third-party dependencies, with a borderless `NSPanel` pinned to the top-centre of the main display.
 - Playing through macOS's own now-playing data, so no permission is needed. This is a **private framework** (MediaRemote) that only answers Apple-signed processes, so a small helper library runs inside the system's `perl`. A macOS update can break it; the rest of the app would keep working. It reads titles and artwork, never web addresses.
 - Shelf through AppKit drag and drop on the panel.
-- Frosted glass from `NSVisualEffectView`, with the blur turned up through a private filter setting. If macOS changes that, the normal blur stays. Edges, shine and moving parts are Core Animation layers, so the app stays idle.
+- Solid black, with moving parts drawn by Core Animation, so the app stays idle.
 - Clipboard history checks twice a second whether something new was copied, and reads it only then. It is never written to disk, and it skips what password managers mark as [concealed, transient or auto-generated](https://nspasteboard.org), files, texts over 1 MB and images over 20 MB. Text comes back without its formatting. macOS can ask before an app reads the clipboard; if it blocks Dynamac, the Clipboard tab says so and opens the right System Settings page. Turn the history off in **Settings**.
 - Menu bar only (`LSUIElement`) and sandboxed, with access limited to files you drop on it.
 

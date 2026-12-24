@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Switches the Card between Modules, with a glass capsule that slides to the selected icon.
+/// Switches the Card between Modules, with a capsule that slides to the selected icon.
 struct TabBar: View {
     static let height: CGFloat = 28
     private static let tabWidth: CGFloat = 40
@@ -30,7 +30,7 @@ struct TabBar: View {
             }
         }
         .background(alignment: .leading) {
-            GlassEdge(radius: Self.height / 2, fill: 0.1)
+            Capsule().fill(.white.opacity(0.15))
                 .frame(width: Self.tabWidth)
                 .offset(x: CGFloat(selection) * Self.tabWidth)
         }

@@ -64,9 +64,9 @@ Settings has one toggle: resting state is **Dot** or **Pill**. On a Mac without 
 - **Lists:** no scroll bars. A moving double chevron shows while there is more below.
 - **Done when:** the month and today are right after midnight and after wake, and a copied text or image can be copied again with a click.
 
-### M7c. Glass
-- **Do:** black frosted glass for the Dot, Pill and Card, so the desktop shows through blurred. Icon-only tabs with a glass capsule that slides. On a notch Mac the top stays black and fades into glass below the notch.
-- **Done when:** text is readable over a busy photo and a page of text, and opening the Card or changing tabs does not stutter.
+### M7c. Look
+- **Do:** solid black Dot, Pill and Card with a thin edge. Icon-only tabs with a grey capsule that slides. No scroll bars: two moving chevrons show that a list goes on. (Black frosted glass was built and dropped.)
+- **Done when:** changing tabs is smooth, and white and coral text is easy to read.
 
 ### M8. Release
 - **Do:** archive a universal (arm64 + x86_64) build, make `Dynamac.dmg`, add the MIT `LICENSE`, publish a GitHub Release, document the first launch of an unsigned app (macOS 15+: System Settings > Privacy & Security > Open Anyway; macOS 14: right-click then Open), add a Download button to your portfolio.
@@ -83,6 +83,5 @@ Timer, System HUD (needs accessibility permission, may fight the OS), Shelf pers
 ## Risks
 - Playing depends on the private MediaRemote framework and on the system perl being allowed to read it. A macOS update can break or remove either; then the Card says "Not available" and the Shelf keeps working. Tested on macOS 26.3 only.
 - Clipboard privacy (`NSPasteboard.accessBehavior`, macOS 15.4+): a future macOS may ask before an app reads the clipboard. On macOS 26.3 it is not enforced by default (every app reports "always allow"). Dynamac stops reading when macOS would ask each time or refuses, and points to System Settings. The alert itself is untested.
-- The stronger blur changes a private filter of `NSVisualEffectView`. If a macOS update moves it, the glass falls back to the normal blur.
 - Unsigned app: macOS blocks the first launch and the user has to allow it by hand. The README says how.
 - Full-screen and multi-display window behaviour has quirks. Test on every milestone from M1.

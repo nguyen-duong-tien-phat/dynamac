@@ -166,3 +166,25 @@ private struct MoreBelow: NSViewRepresentable {
         chevrons.add(bob, forKey: "bob")
     }
 }
+
+extension ShapeStyle where Self == Color {
+    static var secondaryText: Color { .white.opacity(0.85) }
+    /// For text on coral.
+    static var onAccent: Color { Color(red: 0.1, green: 0.06, blue: 0.03) }
+}
+
+/// A small text button: a coral capsule for the one thing to do, or a grey one.
+struct CapsuleButtonStyle: ButtonStyle {
+    var isProminent = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: 11, weight: .semibold))
+            .foregroundStyle(isProminent ? .onAccent : .white)
+            .padding(.horizontal, 10)
+            .frame(height: 22)
+            .background(isProminent ? .accent : .white.opacity(0.15), in: .capsule)
+            .opacity(configuration.isPressed ? 0.7 : 1)
+            .contentShape(Capsule())
+    }
+}

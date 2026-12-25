@@ -16,7 +16,13 @@ struct IslandGeometry: Equatable {
     var dotHeight: CGFloat { notch?.height ?? menuBarHeight - 2 * Self.menuBarGap }
 
     /// Height of the row the Pill's content sits in: inside the menu bar, or just below the notch that would hide it.
-    var pillRowHeight: CGFloat { notch == nil ? dotHeight : 28 }
+    var pillRowHeight: CGFloat { notch == nil ? menuBarHeight - Self.menuBarGap : 28 }
+
+    /// Space between the top of the screen and the Island. Only the Dot floats. Everything bigger comes out of the
+    /// screen's edge, as on a notch screen.
+    func topGap(for state: IslandState, hasNotice: Bool = false, hasLevel: Bool = false) -> CGFloat {
+        notch == nil && state == .dot && !hasNotice && !hasLevel ? Self.menuBarGap : 0
+    }
 
     /// A notice takes the place of the Dot or Pill, and goes below the Card. It has the width of the Card in both
     /// places, or its text would wrap differently while it moves.
@@ -36,11 +42,12 @@ struct IslandGeometry: Equatable {
         }
     }
 
+    /// Reaches the top of the screen in every state, so the pointer finds the Dot there too.
     func frame(for state: IslandState, cardHeight: CGFloat, hasNotice: Bool = false, hasLevel: Bool = false) -> CGRect {
         let size = size(for: state, cardHeight: cardHeight, hasNotice: hasNotice, hasLevel: hasLevel)
-        let top = notch == nil ? screenFrame.maxY - Self.menuBarGap : screenFrame.maxY
+        let height = size.height + topGap(for: state, hasNotice: hasNotice, hasLevel: hasLevel)
         // The notch is not always exactly in the middle.
-        return CGRect(x: (notch ?? screenFrame).midX - size.width / 2, y: top - size.height,
-                      width: size.width, height: size.height)
+        return CGRect(x: (notch ?? screenFrame).midX - size.width / 2, y: screenFrame.maxY - height,
+                      width: size.width, height: height)
     }
 }

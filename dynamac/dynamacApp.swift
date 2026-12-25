@@ -29,6 +29,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var island: Island?
     private var playing: Playing?
     private var notices: Notices?
+    private var updater: Updater?
     private var quitSignal: (any DispatchSourceSignal)?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -45,14 +46,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         self.notices = notices
         notices.onArrival = { [weak island] in island?.show($0) }
         notices.onStop = { [weak island] in island?.removeAllNotices() }
-        island.onOpenNotice = { [weak notices] in notices?.open($0) }
+        let updater = Updater()
+        self.updater = updater
+        updater.onReady = { [weak island] in island?.show($0) }
+        island.onOpenNotice = { [weak notices, weak updater] in
+            if $0.id == Updater.noticeID { updater?.restart() } else { notices?.open($0) }
+        }
         let levels = Levels()
         levels.onChange = { [weak island] in island?.show($0) }
         notices.onPermission = { levels.isAllowed = $0 }
-        settingsWindow = SettingsWindow(island: island, notices: notices, levels: levels)
+        settingsWindow = SettingsWindow(island: island, notices: notices, levels: levels, updater: updater)
         playing.start()
         clipboard.start()
         notices.start()
+        updater.start()
         quitOnSignal()
     }
 
@@ -65,6 +72,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillTerminate(_ notification: Notification) {
         playing?.stop()
         notices?.stop()
+        updater?.install()
     }
 
     /// `kill` would otherwise end the app at once, with macOS's banners still off the screen.

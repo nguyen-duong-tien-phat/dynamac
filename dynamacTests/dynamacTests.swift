@@ -15,12 +15,16 @@ final class IslandGeometryTests: XCTestCase {
         XCTAssertEqual(geometry.size(for: .dot, cardHeight: 128, hasNotice: true), CGSize(width: 380, height: 94))
     }
 
-    func testDotSitsInsideTheMenuBarWithoutANotch() {
+    func testOnlyTheDotFloatsWithoutANotch() {
         let offset = CGRect(x: 100, y: -50, width: 1920, height: 1080)
         let geometry = IslandGeometry(screenFrame: offset, notch: nil, menuBarHeight: 30)
-        XCTAssertEqual(geometry.frame(for: .dot, cardHeight: 128), CGRect(x: 1032, y: 1003, width: 56, height: 24))
-        XCTAssertEqual(geometry.frame(for: .pill, cardHeight: 128), CGRect(x: 910, y: 1003, width: 300, height: 24))
-        XCTAssertEqual(geometry.frame(for: .card, cardHeight: 128).maxY, 1027)
+        XCTAssertEqual(geometry.frame(for: .dot, cardHeight: 128), CGRect(x: 1032, y: 1003, width: 56, height: 27))
+        XCTAssertEqual(geometry.frame(for: .pill, cardHeight: 128), CGRect(x: 910, y: 1003, width: 300, height: 27))
+        XCTAssertEqual(geometry.frame(for: .card, cardHeight: 128).maxY, 1030)
+        XCTAssertEqual(geometry.topGap(for: .dot), 3)
+        XCTAssertEqual(geometry.topGap(for: .pill), 0)
+        XCTAssertEqual(geometry.topGap(for: .dot, hasNotice: true), 0)
+        XCTAssertEqual(geometry.topGap(for: .dot, hasLevel: true), 0)
     }
 }
 
@@ -54,24 +58,22 @@ final class TabTests: XCTestCase {
 
     func testTheBlockIsOnePieceInsideTheCardForEveryTab() {
         for count in [1, 4, 5, 8] {
-            for isTopSquare in [false, true] {
-                // The shortest Card, where the last tab touches the bottom, and a taller one.
-                for extra in [0, 10, 74] as [CGFloat] {
-                    let card = CGRect(x: 0, y: 0, width: 380, height: TabBar.height(tabs: count) + extra)
-                    // Includes the places between two tabs, and an overshoot at both ends.
-                    for step in -1...(count * 10) {
-                        let path = CardBlock(selection: CGFloat(step) / 10, isTopSquare: isTopSquare).path(in: card)
-                        let name = "\(count) tabs, square \(isTopSquare), extra \(extra), step \(step)"
-                        XCTAssertTrue(card.insetBy(dx: -0.01, dy: -0.01).contains(path.boundingRect), name)
-                        guard step >= 0, step % 10 == 0, step / 10 < count else { continue }
-                        for tab in 0..<count {
-                            let y = TabBar.margin + (CGFloat(tab) + 0.5) * TabBar.tabHeight
-                            XCTAssertEqual(path.contains(CGPoint(x: 1, y: y)), tab == step / 10, name)
-                            // From the active icon to the panel there is no gap.
-                            let joint = CGPoint(x: TabBar.width - 0.5, y: y)
-                            XCTAssertEqual(path.contains(joint), tab == step / 10, name)
-                            XCTAssertTrue(path.contains(CGPoint(x: TabBar.width + 0.5, y: y)), name)
-                        }
+            // The shortest Card, where the last tab touches the bottom, and a taller one.
+            for extra in [0, 10, 74] as [CGFloat] {
+                let card = CGRect(x: 0, y: 0, width: 380, height: TabBar.height(tabs: count) + extra)
+                // Includes the places between two tabs, and an overshoot at both ends.
+                for step in -1...(count * 10) {
+                    let path = CardBlock(selection: CGFloat(step) / 10).path(in: card)
+                    let name = "\(count) tabs, extra \(extra), step \(step)"
+                    XCTAssertTrue(card.insetBy(dx: -0.01, dy: -0.01).contains(path.boundingRect), name)
+                    guard step >= 0, step % 10 == 0, step / 10 < count else { continue }
+                    for tab in 0..<count {
+                        let y = TabBar.margin + (CGFloat(tab) + 0.5) * TabBar.tabHeight
+                        XCTAssertEqual(path.contains(CGPoint(x: 1, y: y)), tab == step / 10, name)
+                        // From the active icon to the panel there is no gap.
+                        let joint = CGPoint(x: TabBar.width - 0.5, y: y)
+                        XCTAssertEqual(path.contains(joint), tab == step / 10, name)
+                        XCTAssertTrue(path.contains(CGPoint(x: TabBar.width + 0.5, y: y)), name)
                     }
                 }
             }
@@ -84,12 +86,11 @@ final class TabTests: XCTestCase {
         XCTAssertTrue(block(1).contains(CGPoint(x: 41, y: 37)), "concave above")
         XCTAssertTrue(block(1).contains(CGPoint(x: 41, y: 69)), "concave below")
         XCTAssertFalse(block(1).contains(CGPoint(x: 1, y: 39)), "convex on the left")
-        XCTAssertFalse(block(1).contains(CGPoint(x: 43, y: 1)), "convex at the top of the panel")
         XCTAssertTrue(block(0).contains(CGPoint(x: 43, y: 0.5)))
         XCTAssertTrue(block(3).contains(CGPoint(x: 43, y: 135.5)))
-        // On a notch screen the Card itself has square corners at the top.
+        // The Card itself has square corners at the top.
         XCTAssertTrue(block(0).contains(CGPoint(x: 0.5, y: 0.5)))
-        XCTAssertTrue(CardBlock(selection: 1, isTopSquare: true).path(in: card).contains(CGPoint(x: 42.5, y: 0.5)))
+        XCTAssertTrue(block(1).contains(CGPoint(x: 42.5, y: 0.5)))
     }
 }
 
@@ -164,7 +165,7 @@ final class IslandTests: XCTestCase {
         XCTAssertEqual(island.panelFrame, dotFrame)
     }
 
-    /// Samples what is on screen while the Island resizes: its top edge must not move.
+    /// Samples what is on screen while the Island resizes: its top edge only goes between the Dot's gap and the screen's.
     func testTopEdgeStaysPutWhileAnimating() async throws {
         let island = Island(modules: [Playing(), Shelf(), CalendarModule(),
                                       Clipboard()], defaults: defaults) { .zero }
@@ -186,7 +187,11 @@ final class IslandTests: XCTestCase {
                 try await Task.sleep(for: .milliseconds(16))
                 gaps.append(try topGap(of: island))
             }
-            XCTAssertLessThanOrEqual(gaps.max() ?? 99, 1, "\(name): \(gaps)")
+            let dotGap = Int(island.geometry.topGap(for: .dot) * 2)
+            XCTAssertLessThanOrEqual(gaps.max() ?? 99, dotGap + 1, "\(name): \(gaps)")
+            if island.state != .dot || island.notice != nil {
+                XCTAssertLessThanOrEqual(gaps.last ?? 99, 1, "\(name): \(gaps)")
+            }
         }
     }
 
@@ -1010,7 +1015,7 @@ final class LevelTests: XCTestCase {
     }
 
     func testTicksFollowTheLevel() {
-        XCTAssertEqual(Ticks.count(in: 87), 18)
+        XCTAssertEqual(Ticks.count(in: 87), 15)
         XCTAssertEqual(Ticks.count(in: 0), 0)
         func lit(_ value: Double) -> [Double] { (0..<18).map { Ticks.lit($0, of: 18, value) } }
         XCTAssertEqual(lit(0).reduce(0, +), 0)
@@ -1019,11 +1024,42 @@ final class LevelTests: XCTestCase {
         XCTAssertEqual(lit(1).reduce(0, +), 18)
     }
 
+    func testFeedbackOpensAFilledInEmail() throws {
+        let text = "Âm lượng + độ sáng & 100%\nDòng hai?"
+        let url = Feedback(isIdea: true, text: text).url
+        XCTAssertEqual(url.host(), "mail.google.com")
+        XCTAssertFalse(url.absoluteString.contains("+"), "Gmail would read it as a space")
+        let items = try XCTUnwrap(URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems)
+        let values = Dictionary(uniqueKeysWithValues: items.map { ($0.name, $0.value ?? "") })
+        XCTAssertEqual(values["to"], Feedback.address)
+        XCTAssertEqual(values["su"], "Dynamac: idea")
+        XCTAssertTrue(try XCTUnwrap(values["body"]).hasPrefix(text + "\n\nDynamac "))
+        XCTAssertTrue(Feedback(text: " \n").isEmpty)
+        let long = Feedback(text: String(repeating: "ộ", count: 5000)).url
+        XCTAssertLessThan(long.absoluteString.count, 15000)
+    }
+
     func testTheThemeIsKeptAndStartsAsCoral() {
-        XCTAssertEqual(Theme(defaults: defaults).tint, .coral)
-        Theme(defaults: defaults).tint = .blue
-        XCTAssertEqual(Theme(defaults: defaults).tint, .blue)
-        XCTAssertEqual(Theme.Tint.blue.color(0), Color(red: 1, green: 1, blue: 1))
+        func theme() -> Theme { Theme(defaults: defaults) }
+        XCTAssertEqual(theme().tint, .coral)
+        defaults.set("Blue", forKey: "theme") // As version 1.2 saved it.
+        XCTAssertEqual(theme().tint.rgb, [91, 184, 255])
+        theme().tint = Theme.Tint(rgb: [10, 200, 180])
+        XCTAssertEqual(theme().tint.rgb, [10, 200, 180])
+        XCTAssertNil(theme().tint.preset)
+        defaults.set("1 2", forKey: "theme")
+        XCTAssertEqual(theme().tint, .coral)
+        XCTAssertEqual(Theme.Tint.coral.color(0), Color(red: 1, green: 1, blue: 1))
+    }
+
+    func testACustomColourIsNeverTooDark() throws {
+        for preset in Theme.Tint.presets {
+            XCTAssertEqual(try XCTUnwrap(Theme.Tint(NSColor(preset.tint.color))).preset, preset.name)
+        }
+        for dark in [NSColor.black, NSColor(srgbRed: 0, green: 0, blue: 1, alpha: 1), NSColor(srgbRed: 0.3, green: 0, blue: 0, alpha: 1)] {
+            let rgb = try XCTUnwrap(Theme.Tint(dark)).rgb
+            XCTAssertGreaterThan(0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2], 80, "\(rgb)")
+        }
     }
 
     func testTheIslandShowsALevelAndNeverClosesTheTab() async throws {
@@ -1048,5 +1084,31 @@ final class LevelTests: XCTestCase {
         XCTAssertEqual(island.selectedIndex, 1)
         XCTAssertEqual(island.panelFrame.height,
                        island.geometry.topInset + island.cardHeight + LevelRow.height, accuracy: 0.5)
+    }
+}
+
+final class UpdateTests: XCTestCase {
+    func testOnlyAHigherVersionIsNewer() {
+        XCTAssertTrue(Update.isNewer("1.10", than: "1.9"))
+        XCTAssertTrue(Update.isNewer("1.2.1", than: "1.2"))
+        XCTAssertFalse(Update.isNewer("1.2", than: "1.2"))
+        XCTAssertFalse(Update.isNewer("1.1", than: "1.2"))
+        for odd in ["", "2", "9.9/../../x", "9.9 ", "v9.9", "9.9-beta"] {
+            XCTAssertFalse(Update.isNewer(odd, than: "1.2"), odd)
+        }
+    }
+
+    func testAnAppOfSomeoneElseIsRefused() throws {
+        func requirement(_ text: String) throws -> SecRequirement {
+            var requirement: SecRequirement?
+            SecRequirementCreateWithString(text as CFString, [], &requirement)
+            return try XCTUnwrap(requirement)
+        }
+        let app = URL(filePath: "/System/Applications/Calculator.app")
+        XCTAssertNoThrow(try Update.verify(app, requirement: requirement("anchor apple")))
+        XCTAssertThrowsError(try Update.verify(app, requirement: requirement(
+            "identifier \"finn.dynamac\" and certificate leaf = H\"e3c0199461f0fff22351c1bbf248357086e1e3c9\"")))
+        XCTAssertThrowsError(try Update.verify(URL(filePath: "/nowhere.app"), requirement: requirement("anchor apple")))
+        XCTAssertNil(Update.ownRequirement, "a build without a certificate never updates itself")
     }
 }

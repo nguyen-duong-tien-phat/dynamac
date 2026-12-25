@@ -59,8 +59,6 @@ struct CardBlock: Shape {
 
     /// Index of the active tab, or a value in between while the tab slides.
     var selection: CGFloat
-    /// On a notch screen the Card comes out of the screen's edge, so the panel has no corner there.
-    var isTopSquare = false
 
     var animatableData: CGFloat {
         get { selection }
@@ -85,8 +83,9 @@ struct CardBlock: Shape {
         func corner(_ x: CGFloat, _ y: CGFloat, to nextX: CGFloat, _ nextY: CGFloat, radius: CGFloat) {
             path.addArc(tangent1End: CGPoint(x: x, y: y), tangent2End: CGPoint(x: nextX, y: nextY), radius: radius)
         }
+        // No corner at the top: the Card comes out of the screen's edge there.
         path.move(to: CGPoint(x: rect.maxX, y: rect.minY))
-        corner(panel, rect.minY, to: panel, top, radius: isTopSquare ? 0 : Self.cornerRadius * above)
+        path.addLine(to: CGPoint(x: panel, y: rect.minY))
         corner(panel, top, to: rect.minX, top, radius: Self.jointRadius * above)
         corner(rect.minX, top, to: rect.minX, bottom, radius: Self.cornerRadius * above)
         corner(rect.minX, bottom, to: panel, bottom, radius: Self.cornerRadius * below)

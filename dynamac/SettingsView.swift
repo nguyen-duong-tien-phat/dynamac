@@ -4,7 +4,7 @@ import SwiftUI
 final class SettingsWindow: NSWindow {
     private let notices: Notices
 
-    init(island: Island, notices: Notices, levels: Levels) {
+    init(island: Island, notices: Notices, levels: Levels, updater: Updater) {
         self.notices = notices
         super.init(contentRect: .zero, styleMask: [.titled, .closable, .miniaturizable, .fullSizeContentView],
                    backing: .buffered, defer: false)
@@ -16,11 +16,12 @@ final class SettingsWindow: NSWindow {
         appearance = NSAppearance(named: .darkAqua)
         // Follow the user to the Space they opened Settings from.
         collectionBehavior = .moveToActiveSpace
-        let host = NSHostingView(rootView: SettingsView(island: island, notices: notices, levels: levels))
+        let host = NSHostingView(rootView: SettingsView(island: island, notices: notices, levels: levels,
+                                                         updater: updater))
         // The view draws under the title bar itself.
         host.safeAreaRegions = []
         contentView = host
-        setContentSize(NSSize(width: 480, height: 400))
+        setContentSize(NSSize(width: 480, height: 490))
         center()
     }
 
@@ -31,20 +32,32 @@ final class SettingsWindow: NSWindow {
         makeKeyAndOrderFront(nil)
         orderFrontRegardless()
     }
+
+    override func close() {
+        Self.closeColorPanel()
+        super.close()
+    }
+
+    /// Without Settings it would change nothing.
+    static func closeColorPanel() {
+        if NSColorPanel.sharedColorPanelExists { NSColorPanel.shared.close() }
+    }
 }
 
 private struct SettingsView: View {
     private enum Tab: String, CaseIterable {
-        case general = "General", tabs = "Tabs", notifications = "Notifications"
+        case general = "General", tabs = "Tabs", notifications = "Notifications", feedback = "Feedback"
     }
 
     let island: Island
     @Bindable var notices: Notices
     @Bindable var levels: Levels
+    @Bindable var updater: Updater
     @State private var tab = Tab.general
+    /// Kept here, so that a look at another tab does not lose the text.
+    @State private var feedback = Feedback()
 
     private static let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
-    private static let releases = URL(string: "https://github.com/nguyen-duong-tien-phat/dynamac/releases")!
 
     var body: some View {
         HStack(spacing: 0) {
@@ -81,13 +94,12 @@ private struct SettingsView: View {
                     }
                     if levels.isEnabled, !notices.isAllowed { accessibilityNote }
                     LaunchAtLoginRow()
-                    SettingsRow("Version \(Self.version)") {
-                        // Dynamac does not go online itself.
-                        Button("See new versions") { NSWorkspace.shared.open(Self.releases) }
-                            .buttonStyle(.plain)
-                            .font(.system(size: 12))
-                            .foregroundStyle(.theme)
-                            .accessibilityHint("Opens the download page in your browser")
+                    SettingsRow("Update automatically") {
+                        Toggle("Update automatically", isOn: $updater.isAutomatic)
+                    }
+                    SettingsRow("Version \(Self.version)") { updateStatus }
+                    if updater.isAutomatic {
+                        note("Dynamac asks GitHub for a new version once a day and installs it when you quit.")
                     }
                 case .tabs:
                     TabList(island: island)
@@ -107,6 +119,42 @@ private struct SettingsView: View {
                         .accessibilityHint("Shows a sample in the Island")
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.top, 12)
+                case .feedback:
+                    SettingsRow("About") {
+                        SegmentedSwitcher(titles: ["A bug", "An idea"], selection: feedback.isIdea ? 1 : 0) {
+                            feedback.isIdea = $0 == 1
+                        }
+                    }
+                    TextEditor(text: $feedback.text)
+                        .scrollContentBackground(.hidden)
+                        .scrollIndicators(.never)
+                        .padding(8)
+                        .background(.white.opacity(0.08), in: .rect(cornerRadius: 8))
+                        .overlay(alignment: .topLeading) {
+                            if feedback.text.isEmpty {
+                                Text(feedback.isIdea ? "What would you like Dynamac to do?" : "What happened, and what did you expect?")
+                                    .foregroundStyle(.white.opacity(0.5))
+                                    .padding(.horizontal, 13)
+                                    .padding(.vertical, 8)
+                                    .allowsHitTesting(false)
+                                    .accessibilityHidden(true)
+                            }
+                        }
+                        .accessibilityLabel("Your feedback")
+                        .frame(height: 130)
+                        .padding(.vertical, 12)
+                        .onChange(of: feedback.text) { _, text in
+                            if text.count > Feedback.maxLength { feedback.text = String(text.prefix(Feedback.maxLength)) }
+                        }
+                    Button("Open in Gmail") { NSWorkspace.shared.open(feedback.url) }
+                        .buttonStyle(CapsuleButtonStyle(isProminent: true))
+                        .disabled(feedback.isEmpty)
+                        .opacity(feedback.isEmpty ? 0.35 : 1)
+                        .accessibilityHint("Opens the finished email in your browser")
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    note("Your browser opens with the email filled in, so you only press Send. Your Dynamac and macOS "
+                        + "versions are added at the end.")
+                    note("No Gmail? Write to \(Feedback.address)").textSelection(.enabled)
                 }
                 Spacer()
             }
@@ -117,7 +165,7 @@ private struct SettingsView: View {
         }
         .overlay(alignment: .top) { Divider() }
         .padding(.top, 36)
-        .frame(width: 480, height: 400)
+        .frame(width: 480, height: 490)
         .background {
             ZStack {
                 BackdropBlur()
@@ -128,6 +176,27 @@ private struct SettingsView: View {
         }
         .font(.system(size: 13))
         .foregroundStyle(.white)
+    }
+
+    @ViewBuilder private var updateStatus: some View {
+        switch updater.state {
+        case .checking: Text("Checking…").foregroundStyle(.secondaryText)
+        case .downloading(let version): Text("Downloading \(version)…").foregroundStyle(.secondaryText)
+        case .ready(let version): link("Restart to update to \(version)", action: updater.restart)
+        case .manual(let version): link("Get version \(version)") { NSWorkspace.shared.open(Updater.releases) }
+        case .idle: link("Check for updates", action: check)
+        case .upToDate: link("Up to date. Check again", action: check)
+        case .failed: link("Could not update. Try again", action: check)
+        }
+    }
+
+    private func check() { Task { await updater.check() } }
+
+    private func link(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(title, action: action)
+            .buttonStyle(.plain)
+            .font(.system(size: 12))
+            .foregroundStyle(.theme)
     }
 
     @ViewBuilder private var accessibilityNote: some View {
@@ -273,25 +342,51 @@ private struct LaunchAtLoginRow: View {
     }
 }
 
+/// The presets, and one more for any colour, which opens the colour panel of macOS.
 private struct TintPicker: View {
     var body: some View {
+        let current = Theme.shared.tint
         HStack(spacing: 6) {
-            ForEach(Theme.Tint.allCases, id: \.self) { tint in
-                let isSelected = tint == Theme.shared.tint
-                Button { Theme.shared.tint = tint } label: {
-                    Circle().fill(tint.color).frame(width: 16, height: 16)
-                        .padding(3)
-                        .overlay { Circle().strokeBorder(.white, lineWidth: isSelected ? 1.5 : 0) }
-                        .contentShape(Circle())
+            ForEach(Theme.Tint.presets, id: \.name) { name, tint in
+                swatch(name, isSelected: tint == current) {
+                    Circle().fill(tint.color)
+                } select: {
+                    Theme.shared.tint = tint
                 }
-                .buttonStyle(.plain)
-                .help(tint.rawValue)
-                .accessibilityLabel(tint.rawValue)
-                .accessibilityAddTraits(isSelected ? .isSelected : [])
+            }
+            swatch("Custom colour", isSelected: current.preset == nil) {
+                Circle().fill(AngularGradient(colors: [.red, .yellow, .green, .cyan, .blue, .purple, .red], center: .center))
+                    .overlay { if current.preset == nil { Circle().fill(current.color).padding(3) } }
+            } select: {
+                let panel = NSColorPanel.shared
+                panel.showsAlpha = false
+                panel.color = NSColor(current.color)
+                panel.makeKeyAndOrderFront(nil)
             }
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Theme colour")
+        .onReceive(NotificationCenter.default.publisher(for: NSColorPanel.colorDidChangeNotification)) { _ in
+            // Opening the panel sets its colour too.
+            guard NSColorPanel.shared.isVisible, let tint = Theme.Tint(NSColorPanel.shared.color) else { return }
+            Theme.shared.tint = tint
+        }
+        .onDisappear { SettingsWindow.closeColorPanel() }
+    }
+
+    private func swatch(_ name: String, isSelected: Bool, @ViewBuilder fill: () -> some View,
+                        select: @escaping () -> Void) -> some View {
+        Button(action: select) {
+            fill()
+                .frame(width: 16, height: 16)
+                .padding(3)
+                .overlay { Circle().strokeBorder(.white, lineWidth: isSelected ? 1.5 : 0) }
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .help(name)
+        .accessibilityLabel(name)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
 

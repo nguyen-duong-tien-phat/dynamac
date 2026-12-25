@@ -9,7 +9,7 @@ Version 1.2 is released on GitHub (2026-12-24).
 ## v1 scope
 
 In: Island (3 states), Playing (audio and video from any app), Shelf, Calendar, Clipboard, notifications, volume and brightness, a small Settings window, release `.dmg`.
-Out for now: Timer, auto-update, Shelf persisted across restarts.
+Out for now: Timer, Shelf persisted across restarts.
 
 ## The Island's three states
 
@@ -35,7 +35,7 @@ In Settings the resting state is **Dot** or **Pill**. On a Mac without a notch t
 
 ### M2. A window pinned to the top
 - **Do:** a borderless panel, top-centre of the main display, always on top, over full-screen apps. Read the notch size from the screen (`safeAreaInsets`, `auxiliaryTopLeftArea`) with a fallback size when there is no notch.
-- **Dot rule:** a screen with a notch always uses the notch Dot (the screen's real notch size, and nothing outside it; the Pill grows straight down from it at the same width). A screen without a notch (external monitor) uses the no-notch Dot (capsule 56 px wide) placed inside the menu bar, and the Pill and Card grow down from the same top edge, which never moves. The Island sits on the main display only.
+- **Dot rule:** a screen with a notch always uses the notch Dot (the screen's real notch size, and nothing outside it; the Pill grows straight down from it at the same width). A screen without a notch (external monitor) uses the no-notch Dot (capsule 56 px wide) placed inside the menu bar with a small gap above it. Everything bigger (Pill, Card, notices, volume and brightness) joins the top edge of the screen, with square corners there. The Island sits on the main display only.
 - **Done when:** a dark dot sits in the notch on your Mac, and on an external monitor it shows the small capsule instead.
 
 ### M3. The three states
@@ -56,7 +56,7 @@ In Settings the resting state is **Dot** or **Pill**. On a Mac without a notch t
 - **Done when:** you can drag a file from Finder to the Shelf, switch apps, and drop it into another.
 
 ### M7. Settings and Sources
-- **Do:** Settings window from the menu bar icon: resting state (Dot/Pill), Show on (main or active display), theme colour (six, coral by default), Launch at login, version; Tabs (each on or off, drag to reorder, at least one stays on); Notifications (on or off, and a test). Opening the app again also opens Settings.
+- **Do:** Settings window from the menu bar icon: resting state (Dot/Pill), Show on (main or active display), theme colour (six, coral by default, or any other, made lighter when it is too dark to read), Launch at login, version; Tabs (each on or off, drag to reorder, at least one stays on); Notifications (on or off, and a test); Feedback (written in Settings, opened as a filled-in email on Gmail in the browser). Opening the app again also opens Settings.
 - **Done when:** changing a setting takes effect immediately and survives a relaunch.
 
 ### M7b. Calendar and Clipboard
@@ -84,12 +84,18 @@ In Settings the resting state is **Dot** or **Pill**. On a Mac without a notch t
 - **Done when:** someone else can download the `.dmg` and run it on their Mac.
 
 ### M9. Volume and brightness
-- **Look:** board V19b in the design artifact: an icon, thin equal ticks 5 pt apart (a wider row gets more) and the percentage. The ticks go from white on the left to the theme colour on the right, and digits that change slide, blur and fade. It takes the place of the Dot or Pill, and goes below an open Card, which stays as it is. A drop was built first and dropped by the user.
+- **Look:** board V19b in the design artifact: an icon, thin equal ticks 6 pt apart (a wider row gets more) and the percentage. The ticks go from white on the left to the theme colour on the right, and digits that change slide, blur and fade. It takes the place of the Dot or Pill, and goes below an open Card, which stays as it is. A drop was built first and dropped by the user.
 - **Route:** an event tap on system-defined events takes the keys, Dynamac changes the level itself and macOS shows nothing. If it cannot (HDMI volume, a display that is not Apple's, a private function gone), macOS gets the key. Needs the same Accessibility permission as notifications.
 - **Only keys:** a change made in Control Center or on headphones shows nothing in the Island.
 
+### M10. Automatic updates
+- **Do:** once a day (and from Settings) ask the GitHub API for the latest release. If it is newer, download the `.dmg`, copy the app out of it, and check its signature against the running app's own designated requirement (same bundle identifier, same certificate), so only a build made with the "Dynamac Self-Signed" key is accepted. It replaces the app on quit, or at once when the user clicks the notice or the row in Settings.
+- **Why not by itself while running:** a restart empties the Shelf and the clipboard history.
+- **Why not Sparkle:** a framework would need library validation turned off, as the certificate has no team, and the check above is what Sparkle's own key would add.
+- **The key:** without it no installed copy accepts a new version any more. Keep a backup of it outside this Mac.
+
 ## Later
-Timer, Shelf persistence, Sparkle auto-update, notarisation if you ever get a developer account.
+Timer, Shelf persistence, notarisation if you ever get a developer account.
 
 ## Decide when you reach it
 - Playing: what shows with no Source playing.

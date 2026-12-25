@@ -34,12 +34,12 @@ It is made for Macs with a notch and Macs without one: with no notch, it sits in
 - 📅 **Check the date.** A month at a glance, with today marked.
 - 📋 **Find what you copied.** Your last 30 texts and images. Click one to copy it again.
 
-**Make it yours.** In **Settings**, from the menu bar icon, turn off the tabs you do not need and drag the rest into the order you like. Pick one of six theme colours. If the menu bar has no room for the icon, open Dynamac again from **Applications** to get to Settings.
+**Make it yours.** In **Settings**, from the menu bar icon, turn off the tabs you do not need and drag the rest into the order you like. Pick one of six theme colours, or any colour of your own. Found a bug or have an idea? **Settings > Feedback** opens a ready email to me in Gmail. If the menu bar has no room for the icon, open Dynamac again from **Applications** to get to Settings.
 
 ## Free, and private
 
 - **Free for everyone.** No ads, no account, no paid version. The code is open under the MIT licence.
-- **Nothing leaves your Mac.** Dynamac never connects to the internet.
+- **Nothing about you leaves your Mac.** Dynamac connects to the internet for one thing: once a day it asks GitHub whether there is a new version. Turn that off with *Update automatically* in **Settings**. Feedback goes out only when you send it.
 - **Nothing is kept.** The Shelf and the clipboard history are gone when you quit, and a notification is forgotten once it has been shown. Anything your password manager marks as secret is skipped. A password copied from somewhere else can still appear in the history, and you can turn the Clipboard tab off in Settings.
 
 ## Install
@@ -52,7 +52,7 @@ It is made for Macs with a notch and Macs without one: with no notch, it sits in
 
 4. Dynamac asks for **Accessibility**, once. It needs this for two things. For notifications: to read the banner that macOS shows, move it out of sight, and open it when you click. For volume and brightness: to get those keys before macOS does. It asks macOS for these special keys only, so it does not see what you type. macOS has no smaller permission for that, so know that Accessibility would let an app read and control other apps too. Dynamac uses it for these two only. Say no, and everything else works while macOS shows its own banners, volume and brightness. You can change your mind in **System Settings > Privacy & Security > Accessibility**, or turn either one off in Dynamac's **Settings**.
 
-Dynamac has been tried on macOS 26 with Apple silicon only. It is built for macOS 14 and later, and for Intel Macs too, but nobody has tested it there yet. It does not update itself: watch this repository for new releases.
+Dynamac has been tried on macOS 26 with Apple silicon only. It is built for macOS 14 and later, and for Intel Macs too, but nobody has tested it there yet. It updates itself from version 1.3 on: it downloads a new version in the background, checks that it has the same signature, and installs it when you quit.
 
 To open it every time you start your Mac, turn on *Launch at login* in **Settings**, from the menu bar icon.
 

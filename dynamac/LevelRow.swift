@@ -36,7 +36,7 @@ struct LevelRow: View {
 /// White on the left, the theme colour on the right. A wider row gets more ticks, not wider gaps.
 struct Ticks: View, Animatable {
     private static let size = CGSize(width: 1.5, height: 11)
-    private static let pitch: CGFloat = 5
+    private static let pitch: CGFloat = 6
 
     var value: Double
     let tint: Theme.Tint

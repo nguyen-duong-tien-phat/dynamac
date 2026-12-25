@@ -46,17 +46,22 @@ struct IslandView: View {
             if hasEdge {
                 // Keeps the Island visible over other black windows. A gradient here would be redrawn on the CPU for
                 // every frame of a resize, which dropped frames.
-                // On a notch screen its top line lies outside the window: the Island comes out of the screen's edge.
-                shape.strokeBorder(.white.opacity(0.12)).padding(.top, geometry.notch == nil ? 0 : -2)
+                // Its top line lies outside the window where the Island comes out of the screen's edge.
+                shape.strokeBorder(.white.opacity(0.12)).padding(.top, topGap > 0 ? 0 : -2)
             }
         }
         .foregroundStyle(.white)
+        .padding(.top, topGap)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .environment(\.colorScheme, .dark)
     }
 
     /// The Dot and Pill have none below a notch, where it would set them apart from it.
     private var hasEdge: Bool { island.geometry.notch == nil || island.state == .card || island.notice != nil }
+
+    private var topGap: CGFloat {
+        island.geometry.topGap(for: island.state, hasNotice: island.notice != nil, hasLevel: island.hasLevel)
+    }
 
     private var radius: CGFloat {
         if island.notice != nil, island.state != .card { return 20 }
@@ -69,7 +74,7 @@ struct IslandView: View {
     }
 
     private var shape: UnevenRoundedRectangle {
-        let top = island.geometry.notch == nil ? radius : 0
+        let top = topGap > 0 ? radius : 0
         return UnevenRoundedRectangle(topLeadingRadius: top, bottomLeadingRadius: radius,
                                       bottomTrailingRadius: radius, topTrailingRadius: top)
     }
@@ -137,7 +142,7 @@ struct IslandView: View {
                 .padding(.top, island.geometry.topInset)
         }
         .background {
-            CardBlock(selection: CGFloat(island.selectedIndex), isTopSquare: island.geometry.notch != nil)
+            CardBlock(selection: CGFloat(island.selectedIndex))
                 .fill(.black)
                 .background(alignment: .leading) {
                     Color.rail.frame(width: TabBar.width + CardBlock.cornerRadius)
